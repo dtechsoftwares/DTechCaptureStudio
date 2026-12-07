@@ -38,6 +38,7 @@ public class PageLoadTests
         {
             try
             {
+                DTechCaptureStudio.App.App.ResourcesOnly = true;
                 var app = new DTechCaptureStudio.App.App();
                 app.InitializeComponent();
                 var dispatcherErrors = new List<Exception>();
@@ -57,29 +58,12 @@ public class PageLoadTests
                 {
                     app.Resources.MergedDictionaries[0] = new ResourceDictionary { Source = new Uri($"pack://application:,,,/DTechCaptureStudio;component/Themes/Colors.{theme}.xaml") };
                     ApplicationThemeManager.Apply(theme == "Light" ? ApplicationTheme.Light : ApplicationTheme.Dark, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
-                    if (!string.IsNullOrWhiteSpace(snapshots))
-                    {
-                        var lines = app.Resources.MergedDictionaries.Select((d, i) => $"{i}: {d.Source}").ToList();
-                        lines.Add($"WindowBackgroundBrush = {app.Resources["WindowBackgroundBrush"]}");
-                        lines.Add($"CardBackgroundBrush = {app.Resources["CardBackgroundBrush"]}");
-                        lines.Add($"TextPrimaryBrush = {app.Resources["TextPrimaryBrush"]}");
-                        File.WriteAllLines(Path.Combine(snapshots, $"resources.{theme}.txt"), lines);
-                    }
-                    void Probe(string step)
-                    {
-                        if (!string.IsNullOrWhiteSpace(snapshots))
-                        {
-                            File.AppendAllText(Path.Combine(snapshots, $"resources.{theme}.txt"), $"  {step}: {app.Resources.MergedDictionaries[0].Source}{Environment.NewLine}");
-                        }
-                    }
 
                     foreach (var type in pages)
                     {
                         try
                         {
-                            Probe($"{type.Name} before create");
                             var page = (UserControl)Activator.CreateInstance(type)!;
-                            Probe("created");
                             var host = new Window
                             {
                                 Content = page,
@@ -90,18 +74,12 @@ public class PageLoadTests
                                 Left = -20000,
                                 Background = (Brush)app.Resources["WindowBackgroundBrush"],
                             };
-                            Probe("window built");
                             host.Show();
-                            Probe("shown");
                             host.UpdateLayout();
                             Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, () => { });
-                            Probe("idle");
                             if (!string.IsNullOrWhiteSpace(snapshots))
                             {
                                 Save(page, Path.Combine(snapshots, $"{type.Name}.{theme}.png"));
-                                File.AppendAllText(
-                                    Path.Combine(snapshots, $"resources.{theme}.txt"),
-                                    $"{type.Name}: [0]={app.Resources.MergedDictionaries[0].Source} card={app.Resources["CardBackgroundBrush"]} pageCard={page.TryFindResource("CardBackgroundBrush")} wpfui={app.Resources.MergedDictionaries[1].Source}{Environment.NewLine}");
                             }
 
                             host.Close();

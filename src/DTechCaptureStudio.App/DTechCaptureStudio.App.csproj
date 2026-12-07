@@ -38,4 +38,8 @@
     <None Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\docs\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DTechCaptureStudio.Tests.Ui" />
+  </ItemGroup>
+
 </Project>
