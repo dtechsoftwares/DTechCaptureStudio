@@ -168,6 +168,23 @@ Known gaps:
 - Installs that need administrator rights (Program Files) cannot be swapped by the helper; the installer
   in Phase 10 installs per user so updates need no elevation.
 
+## Phase 9: Security and optimization
+
+| Feature | Status | Tested on |
+| --- | --- | --- |
+| Crash-safe recordings (fragmented MP4, on by default, can be turned off in Settings) | Done | Builds; needs a hardware run with a forced crash |
+| Crash recovery: a recording cut short by a crash is added to the library as Interrupted, file kept | Done | Integration tests (simulated crash) |
+| Temp cleanup of old update downloads and helper copies, app's own temp folder only | Done | Integration tests |
+| Benchmarks project for frame pacing, audio mixing, library filtering, manifest verification | Done | Run on Linux build agent; numbers in docs/PERFORMANCE.md |
+| Security review and threat model | Done | docs/SECURITY.md |
+| Vulnerable package check | Done | No known vulnerabilities (2026-12-07) |
+| Library "open" only hands media files to the shell | Done | Code review |
+
+Known gaps:
+- CPU, GPU, memory and drift under real recording must still be measured on Windows hardware
+  (list in docs/PERFORMANCE.md).
+- No external security audit.
+
 ## Later phases
 
 Pages for recording, webcam, screenshots, library and editor state which phase delivers them.
@@ -180,5 +197,5 @@ They show no controls until the engine behind them exists.
 - [x] Phase 6: Recording library (see above)
 - [x] Phase 7: Video editor (see above)
 - [x] Phase 8: GitHub updater (see above)
-- [ ] Phase 9: Security and optimization
+- [x] Phase 9: Security and optimization (see above)
 - [ ] Phase 10: Packaging and release

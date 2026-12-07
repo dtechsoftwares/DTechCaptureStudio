@@ -55,6 +55,11 @@ public sealed class DialogService : IDialogService
     public void ShowError(string title, string message) =>
         MessageBox.Show(Application.Current.MainWindow!, message, title, MessageBoxButton.OK, MessageBoxImage.Error);
 
+    private static readonly HashSet<string> OpenableExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp4", ".m4v", ".mov", ".mkv", ".wmv", ".avi", ".png", ".jpg", ".jpeg", ".bmp",
+    };
+
     /// <inheritdoc />
     public void OpenFolder(string folder)
     {
@@ -75,6 +80,13 @@ public sealed class DialogService : IDialogService
     /// <inheritdoc />
     public void OpenWithDefaultApp(string file)
     {
+        // Shell-executing an arbitrary path could run a program; only hand media files to their default app.
+        if (!OpenableExtensions.Contains(Path.GetExtension(file)))
+        {
+            ShowError("Cannot open file", $"{Path.GetFileName(file)} is not a video or picture, so it was not opened.");
+            return;
+        }
+
         using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = file, UseShellExecute = true });
     }
 

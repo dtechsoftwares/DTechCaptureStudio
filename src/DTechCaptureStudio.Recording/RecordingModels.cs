@@ -56,4 +56,4 @@ public sealed record RecordingProgress(
 public sealed record RecordingResult(RecordingEntry Entry, RecordingStopReason Reason, Exception? Error, long FramesMissed);
 
 /// <summary>Output decided once the capture size is known.</summary>
-public sealed record RecordingPlan(VideoEncoderSettings Settings, string FilePath);
+public sealed record RecordingPlan(VideoEncoderSettings Settings, string FilePath, bool Fragmented = false);
