@@ -65,11 +65,21 @@ public class PageLoadTests
                         lines.Add($"TextPrimaryBrush = {app.Resources["TextPrimaryBrush"]}");
                         File.WriteAllLines(Path.Combine(snapshots, $"resources.{theme}.txt"), lines);
                     }
+                    void Probe(string step)
+                    {
+                        if (!string.IsNullOrWhiteSpace(snapshots))
+                        {
+                            File.AppendAllText(Path.Combine(snapshots, $"resources.{theme}.txt"), $"  {step}: {app.Resources.MergedDictionaries[0].Source}{Environment.NewLine}");
+                        }
+                    }
+
                     foreach (var type in pages)
                     {
                         try
                         {
+                            Probe($"{type.Name} before create");
                             var page = (UserControl)Activator.CreateInstance(type)!;
+                            Probe("created");
                             var host = new Window
                             {
                                 Content = page,
@@ -80,9 +90,12 @@ public class PageLoadTests
                                 Left = -20000,
                                 Background = (Brush)app.Resources["WindowBackgroundBrush"],
                             };
+                            Probe("window built");
                             host.Show();
+                            Probe("shown");
                             host.UpdateLayout();
                             Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, () => { });
+                            Probe("idle");
                             if (!string.IsNullOrWhiteSpace(snapshots))
                             {
                                 Save(page, Path.Combine(snapshots, $"{type.Name}.{theme}.png"));
