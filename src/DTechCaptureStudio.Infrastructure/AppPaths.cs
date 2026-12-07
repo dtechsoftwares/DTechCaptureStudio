@@ -48,6 +48,9 @@ public sealed class AppPaths : IAppPaths
     public string TempFolder => Path.Combine(DataFolder, "temp");
 
     /// <inheritdoc />
+    public string ThumbnailsFolder => Path.Combine(DataFolder, "thumbnails");
+
+    /// <inheritdoc />
     public string SettingsFilePath => Path.Combine(DataFolder, "settings.json");
 
     /// <inheritdoc />

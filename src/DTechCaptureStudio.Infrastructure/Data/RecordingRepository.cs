@@ -48,6 +48,52 @@ public sealed class RecordingRepository(IDbConnectionFactory connections) : IRec
         return rows.Select(FromRow).ToList();
     }
 
+    /// <inheritdoc />
+    public async Task<RecordingEntry?> GetByIdAsync(long id, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await connections.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var row = await connection.QuerySingleOrDefaultAsync<Row>(new CommandDefinition(
+            $"SELECT {Columns} FROM recordings WHERE id = @id;", new { id }, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        return row is null ? null : FromRow(row);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> UpdatePathAsync(long id, string newPath, string newTitle, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(newTitle);
+        await using var connection = await connections.OpenAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            int changed = await connection.ExecuteAsync(new CommandDefinition(
+                "UPDATE recordings SET file_path = @newPath, title = @newTitle WHERE id = @id;",
+                new { id, newPath, newTitle }, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            return changed == 1;
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException ex) when (ex.SqliteErrorCode == 19)
+        {
+            // SQLITE_CONSTRAINT: the new path belongs to another entry.
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task UpdateThumbnailAsync(long id, string? thumbnailPath, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await connections.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await connection.ExecuteAsync(new CommandDefinition(
+            "UPDATE recordings SET thumbnail_path = @thumbnailPath WHERE id = @id;",
+            new { id, thumbnailPath }, cancellationToken: cancellationToken)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task RemoveAsync(long id, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await connections.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await connection.ExecuteAsync(new CommandDefinition(
+            "DELETE FROM recordings WHERE id = @id;", new { id }, cancellationToken: cancellationToken)).ConfigureAwait(false);
+    }
+
     private static object ToRow(RecordingEntry e) => new
     {
         e.FilePath,
