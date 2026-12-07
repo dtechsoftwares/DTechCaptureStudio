@@ -17,6 +17,12 @@ public interface IDialogService
 
     /// <summary>Opens Explorer with <paramref name="file"/> selected.</summary>
     void ShowInFolder(string file);
+
+    /// <summary>Asks a yes/no question. Returns true for yes.</summary>
+    bool Confirm(string title, string message);
+
+    /// <summary>Opens a file with the program Windows associates with it.</summary>
+    void OpenWithDefaultApp(string file);
 }
 
 /// <inheritdoc />
@@ -53,6 +59,17 @@ public sealed class DialogService : IDialogService
             ArgumentList = { folder },
             UseShellExecute = false,
         });
+    }
+
+    /// <inheritdoc />
+    public bool Confirm(string title, string message) =>
+        MessageBox.Show(Application.Current.MainWindow!, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+        == MessageBoxResult.Yes;
+
+    /// <inheritdoc />
+    public void OpenWithDefaultApp(string file)
+    {
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = file, UseShellExecute = true });
     }
 
     /// <inheritdoc />

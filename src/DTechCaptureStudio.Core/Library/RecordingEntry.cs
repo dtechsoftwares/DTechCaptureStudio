@@ -38,4 +38,16 @@ public interface IRecordingRepository
 
     /// <summary>All entries, newest first.</summary>
     Task<IReadOnlyList<RecordingEntry>> GetAllAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The entry with <paramref name="id"/>, or null.</summary>
+    Task<RecordingEntry?> GetByIdAsync(long id, CancellationToken cancellationToken = default);
+
+    /// <summary>Records that the file was renamed or moved. Returns false when another entry already uses <paramref name="newPath"/>.</summary>
+    Task<bool> UpdatePathAsync(long id, string newPath, string newTitle, CancellationToken cancellationToken = default);
+
+    /// <summary>Stores the thumbnail image path for an entry.</summary>
+    Task UpdateThumbnailAsync(long id, string? thumbnailPath, CancellationToken cancellationToken = default);
+
+    /// <summary>Removes the entry from the library. The video file is not touched.</summary>
+    Task RemoveAsync(long id, CancellationToken cancellationToken = default);
 }

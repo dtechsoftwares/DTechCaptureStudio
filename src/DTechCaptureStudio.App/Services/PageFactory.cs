@@ -21,15 +21,7 @@ public sealed class PageFactory
         PageKey.RecordRegion => CreateCapturePage(CaptureMode.Region),
         PageKey.Webcam => _services.GetRequiredService<WebcamViewModel>(),
         PageKey.Screenshots => _services.GetRequiredService<ScreenshotsViewModel>(),
-        PageKey.Library => new PlannedFeatureViewModel(
-            "Recordings Library", "", 6,
-            "Browse, search and manage everything you have recorded.",
-            [
-                "Thumbnails, duration, resolution, frame rate and size for every recording",
-                "Search, filter by date, resolution or duration, and sort",
-                "Rename, delete, play, export, or open in the editor",
-                "Nothing is ever deleted without your permission",
-            ]),
+        PageKey.Library => _services.GetRequiredService<LibraryViewModel>(),
         PageKey.Editor => new PlannedFeatureViewModel(
             "Video Editor", "", 7,
             "Trim and polish recordings without leaving the app.",

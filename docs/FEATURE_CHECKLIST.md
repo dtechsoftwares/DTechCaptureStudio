@@ -112,6 +112,24 @@ Known gaps, carried to later phases:
 - Camera-only recording captures the bubble at its on-screen size; enlarge the bubble for a sharper video. A direct camera-to-file path may follow.
 - WebP screenshots are not included: Windows has a WebP decoder but no built-in encoder.
 
+## Phase 6: Recordings library
+
+| Feature | Status | Tested on |
+| --- | --- | --- |
+| Every finished recording is listed with title, date, duration, resolution, frame rate, codecs and size | Done | Integration tests (database) |
+| Thumbnails decoded from the video (about a tenth of the way in), cached and recreated if missing | Done | Hardware test (frame decode); needs first run |
+| Search (every word, title or file name), date, resolution and length filters, seven sort orders | Done | Unit tests |
+| Built-in player: play/pause, seek, ±5 s, volume, full screen; or open in the default player | Done | Needs first run on Windows |
+| Rename (file and library together, Windows name rules, rolled back if the library refuses) | Done | Unit and integration tests |
+| Delete only after confirmation, to the Recycle Bin so it can be restored; or remove from the library only | Done | Needs first run on Windows |
+| Missing files are flagged rather than hidden or silently dropped | Done | Needs first run on Windows |
+| Add existing videos from a folder (metadata read from each file; unreadable files skipped and counted) | Done | Needs first run on Windows |
+| Recorded MP4s are checked to be readable by Windows (duration, size, codec, audio, a decoded frame) | Done | Hardware test |
+
+Known gaps, carried to later phases:
+- Export and "Open in editor" arrive with the editor in Phase 7.
+- HEVC playback needs Microsoft's HEVC Video Extensions, as for any Windows app.
+
 ## Later phases
 
 Pages for recording, webcam, screenshots, library and editor state which phase delivers them.
@@ -121,7 +139,7 @@ They show no controls until the engine behind them exists.
 - [x] Phase 3: Recording and encoding (see above)
 - [x] Phase 4: Audio (see above)
 - [x] Phase 5: Advanced recording features (see above)
-- [ ] Phase 6: Recording library
+- [x] Phase 6: Recording library (see above)
 - [ ] Phase 7: Video editor
 - [ ] Phase 8: GitHub updater
 - [ ] Phase 9: Security and optimization

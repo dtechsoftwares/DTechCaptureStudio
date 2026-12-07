@@ -53,4 +53,36 @@ public class RecordingRepositoryTests
         Assert.Single(all);
         Assert.Equal(99, all[0].SizeBytes);
     }
+
+    [Fact]
+    public async Task Rename_moves_path_and_title_and_refuses_a_taken_path()
+    {
+        using var temp = new TempFolder();
+        var repository = await CreateAsync(temp);
+        var a = await repository.AddOrUpdateAsync(Entry(@"C:\v\a.mp4", DateTimeOffset.UtcNow), Ct);
+        var b = await repository.AddOrUpdateAsync(Entry(@"C:\v\b.mp4", DateTimeOffset.UtcNow), Ct);
+
+        Assert.True(await repository.UpdatePathAsync(a.Id, @"C:\v\demo.mp4", "demo", Ct));
+        Assert.False(await repository.UpdatePathAsync(b.Id, @"C:\v\demo.mp4", "demo", Ct));
+
+        var renamed = await repository.GetByIdAsync(a.Id, Ct);
+        Assert.Equal(@"C:\v\demo.mp4", renamed!.FilePath);
+        Assert.Equal("demo", renamed.Title);
+        Assert.Equal(@"C:\v\b.mp4", (await repository.GetByIdAsync(b.Id, Ct))!.FilePath);
+    }
+
+    [Fact]
+    public async Task Thumbnail_and_remove_work_and_missing_ids_are_null()
+    {
+        using var temp = new TempFolder();
+        var repository = await CreateAsync(temp);
+        var a = await repository.AddOrUpdateAsync(Entry(@"C:\v\a.mp4", DateTimeOffset.UtcNow), Ct);
+
+        await repository.UpdateThumbnailAsync(a.Id, @"C:\t\1.jpg", Ct);
+        Assert.Equal(@"C:\t\1.jpg", (await repository.GetByIdAsync(a.Id, Ct))!.ThumbnailPath);
+
+        await repository.RemoveAsync(a.Id, Ct);
+        Assert.Null(await repository.GetByIdAsync(a.Id, Ct));
+        Assert.Empty(await repository.GetAllAsync(Ct));
+    }
 }

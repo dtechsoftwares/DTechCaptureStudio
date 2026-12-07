@@ -13,6 +13,7 @@
       </ResourceDictionary.MergedDictionaries>
       <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
       <conv:InverseBooleanConverter x:Key="InverseBool" />
+      <conv:NullToVisibilityConverter x:Key="NullToVisibility" />
     </ResourceDictionary>
   </Application.Resources>
 </Application>

@@ -26,4 +26,7 @@ public interface IAppPaths
 
     /// <summary>Default folder for new screenshots when the user has not chosen one.</summary>
     string DefaultScreenshotsFolder { get; }
+
+    /// <summary>Cached library thumbnails. Safe to delete; they are recreated.</summary>
+    string ThumbnailsFolder { get; }
 }

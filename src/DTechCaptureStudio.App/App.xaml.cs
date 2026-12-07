@@ -141,6 +141,7 @@ public partial class App : Application
         builder.Services.AddSingleton<ScreenshotService>();
         builder.Services.AddSingleton<WebcamService>();
         builder.Services.AddSingleton<StudioController>();
+        builder.Services.AddSingleton<LibraryService>();
         builder.Services.AddSingleton<INavigationService>(sp =>
             new NavigationService(sp.GetRequiredService<PageFactory>().Create));
 
@@ -150,6 +151,7 @@ public partial class App : Application
         builder.Services.AddTransient<AboutViewModel>();
         builder.Services.AddTransient<ScreenshotsViewModel>();
         builder.Services.AddTransient<WebcamViewModel>();
+        builder.Services.AddTransient<LibraryViewModel>();
 
         return builder.Build();
     }
