@@ -2,8 +2,15 @@
 
 A professional Windows screen recording and video capture application by **DTech Softwares**.
 
-> Status: **Phase 1 (foundation)**. The application shell, settings, logging and database are in
-> place. Recording arrives in Phase 3. See [the feature checklist](docs/FEATURE_CHECKLIST.md).
+> Status: **all 10 phases implemented, not yet tested on real Windows hardware.** Every feature that has
+> been proved, and how, is listed in [the feature checklist](docs/FEATURE_CHECKLIST.md).
+
+## Install
+
+Download `DTechCaptureStudio-<version>-setup-win-x64.exe` from
+[the releases repository](https://github.com/dtechsoftwares/DTechCaptureStudio-releases/releases) and run it.
+It installs for the current user without administrator rights. The app is not yet code-signed, so Windows
+SmartScreen may warn the first time; choose **More info > Run anyway**.
 
 ## Requirements
 
@@ -35,6 +42,13 @@ src/
   DTechCaptureStudio.Recording           Recording sessions and recovery (Phase 3)
   DTechCaptureStudio.Editor              Trimming and export (Phase 7)
   DTechCaptureStudio.Updater             Signed GitHub updates (Phase 8)
+  DTechCaptureStudio.UpdateHelper        Separate process that swaps files during an update
+tools/
+  DTechCaptureStudio.ReleaseTool         Update signing key generation, manifest signing and checks
+benchmarks/
+  DTechCaptureStudio.Benchmarks          BenchmarkDotNet hot-path benchmarks
+installer/                               Inno Setup per-user installer
+build/package.ps1                        Publish, zip, installer, optional signing
 tests/
   DTechCaptureStudio.Tests.Unit          Fast tests, no file system
   DTechCaptureStudio.Tests.Integration   File system and SQLite tests
@@ -53,6 +67,10 @@ dotnet test --project tests/DTechCaptureStudio.Tests.Hardware
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Feature checklist](docs/FEATURE_CHECKLIST.md)
+- [Updates and their trust model](docs/UPDATES.md)
+- [Releasing, installer and code signing](docs/RELEASING.md)
+- [Security review](docs/SECURITY.md)
+- [Performance](docs/PERFORMANCE.md)
 - [Third-party notices](docs/THIRD-PARTY-NOTICES.md)
 
 ## Licence

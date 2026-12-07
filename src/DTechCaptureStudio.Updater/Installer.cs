@@ -35,6 +35,7 @@ public sealed class Installer(string installDir, UpdateHistory history, Action<s
         try
         {
             UpdatePackage.Extract(packagePath, StagingDir);
+            CarryOverInstallerFiles();
         }
         catch (Exception ex) when (ex is UpdateVerificationException or IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -98,6 +99,28 @@ public sealed class Installer(string installDir, UpdateHistory history, Action<s
         Launch("--rolled-back", fromVersion, TimeSpan.Zero);
         return 0;
     }
+
+    /// <summary>
+    /// Files the setup program put in the install folder (its uninstaller) are not part of the update package.
+    /// Copy them into the new version so "Uninstall" in Windows Settings keeps working after an update.
+    /// </summary>
+    private void CarryOverInstallerFiles()
+    {
+        foreach (string pattern in InstallerOwnedFiles)
+        {
+            foreach (string file in Directory.EnumerateFiles(InstallDir, pattern))
+            {
+                string target = Path.Combine(StagingDir, Path.GetFileName(file));
+                if (!File.Exists(target))
+                {
+                    File.Copy(file, target);
+                }
+            }
+        }
+    }
+
+    /// <summary>Inno Setup's uninstaller and its data files.</summary>
+    private static readonly string[] InstallerOwnedFiles = ["unins*.exe", "unins*.dat", "unins*.msg"];
 
     private void RestorePrevious()
     {
