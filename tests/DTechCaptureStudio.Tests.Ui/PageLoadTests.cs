@@ -1,7 +1,11 @@
 using System.Runtime.ExceptionServices;
 using System.Windows;
+using System.IO;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Wpf.Ui.Appearance;
 
 namespace DTechCaptureStudio.Tests.Ui;
 
@@ -9,6 +13,8 @@ namespace DTechCaptureStudio.Tests.Ui;
 /// Creates each page with the app's real resources and lays it out at a typical window size. A XAML error
 /// (for example a value of the wrong type for a property) throws here instead of on a user's PC.
 /// Runs on Windows only; on other systems the test passes without doing anything.
+/// When DTECH_UI_SNAPSHOTS names a folder, each page is also saved there as a PNG (CI uploads them) so the
+/// look can be checked without a Windows PC.
 /// </summary>
 public class PageLoadTests
 {
@@ -20,12 +26,19 @@ public class PageLoadTests
             return;
         }
 
+        string? snapshots = Environment.GetEnvironmentVariable("DTECH_UI_SNAPSHOTS");
+        if (!string.IsNullOrWhiteSpace(snapshots))
+        {
+            Directory.CreateDirectory(snapshots);
+        }
+
         var failures = new List<string>();
         ExceptionDispatchInfo? crash = null;
         var thread = new Thread(() =>
         {
             try
             {
+                DTechCaptureStudio.App.App.ResourcesOnly = true;
                 var app = new DTechCaptureStudio.App.App();
                 app.InitializeComponent();
                 var dispatcherErrors = new List<Exception>();
@@ -41,18 +54,34 @@ public class PageLoadTests
                     .ToList();
                 Assert.True(pages.Count >= 9, $"Only {pages.Count} pages found.");
 
-                foreach (string theme in new[] { "Themes/Colors.Dark.xaml", "Themes/Colors.Light.xaml" })
+                foreach (string theme in new[] { "Dark", "Light" })
                 {
-                    app.Resources.MergedDictionaries[0] = new ResourceDictionary { Source = new Uri($"pack://application:,,,/DTechCaptureStudio;component/{theme}") };
+                    app.Resources.MergedDictionaries[0] = new ResourceDictionary { Source = new Uri($"pack://application:,,,/DTechCaptureStudio;component/Themes/Colors.{theme}.xaml") };
+                    ApplicationThemeManager.Apply(theme == "Light" ? ApplicationTheme.Light : ApplicationTheme.Dark, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
+
                     foreach (var type in pages)
                     {
                         try
                         {
                             var page = (UserControl)Activator.CreateInstance(type)!;
-                            var host = new Window { Content = page, Width = 1280, Height = 800, ShowInTaskbar = false, WindowStyle = WindowStyle.None, Left = -20000 };
+                            var host = new Window
+                            {
+                                Content = page,
+                                Width = 1280,
+                                Height = 800,
+                                ShowInTaskbar = false,
+                                WindowStyle = WindowStyle.None,
+                                Left = -20000,
+                                Background = (Brush)app.Resources["WindowBackgroundBrush"],
+                            };
                             host.Show();
                             host.UpdateLayout();
                             Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, () => { });
+                            if (!string.IsNullOrWhiteSpace(snapshots))
+                            {
+                                Save(page, Path.Combine(snapshots, $"{type.Name}.{theme}.png"));
+                            }
+
                             host.Close();
                         }
                         catch (Exception ex)
@@ -77,6 +106,25 @@ public class PageLoadTests
         Assert.True(thread.Join(TimeSpan.FromMinutes(2)), "Pages did not finish loading within 2 minutes.");
         crash?.Throw();
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    private static void Save(FrameworkElement page, string path)
+    {
+        int width = Math.Max(1, (int)Math.Ceiling(page.ActualWidth));
+        int height = Math.Max(1, (int)Math.Ceiling(page.ActualHeight));
+        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        var background = new DrawingVisual();
+        using (var dc = background.RenderOpen())
+        {
+            dc.DrawRectangle((Brush)Application.Current.Resources["WindowBackgroundBrush"], null, new Rect(0, 0, width, height));
+        }
+
+        bitmap.Render(background);
+        bitmap.Render(page);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var file = File.Create(path);
+        encoder.Save(file);
     }
 
     private static string Describe(Exception ex)

@@ -39,9 +39,20 @@ public partial class App : Application
     private ILogger<App>? _logger;
     private bool _trayHintShown;
 
+    /// <summary>
+    /// Set by the UI tests, which create the application only for its resources. WPF raises Startup on the
+    /// first dispatcher pump after the constructor, and the full start-up (host, settings, tray, theme from
+    /// settings) must not run there.
+    /// </summary>
+    internal static bool ResourcesOnly { get; set; }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (ResourcesOnly)
+        {
+            return;
+        }
 
         if (!TryBecomePrimaryInstance())
         {

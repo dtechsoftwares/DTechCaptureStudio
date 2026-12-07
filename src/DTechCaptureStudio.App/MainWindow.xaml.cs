@@ -5,7 +5,7 @@ using DTechCaptureStudio.App.ViewModels;
 namespace DTechCaptureStudio.App;
 
 /// <summary>Main application window. Holds no logic beyond window chrome behaviour.</summary>
-public partial class MainWindow : Window
+public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 {
     private readonly Func<bool> _shouldHideOnClose;
 

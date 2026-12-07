@@ -117,14 +117,18 @@
     </Style.Triggers>
   </Style>
 
+  <!-- Fluent "standard" button: WPF UI's control fill and stroke, so it matches the text boxes and combo boxes. -->
   <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
-    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
     <Style.Triggers>
       <Trigger Property="IsMouseOver" Value="True">
-        <Setter Property="Background" Value="{DynamicResource NavHoverBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+      </Trigger>
+      <Trigger Property="IsPressed" Value="True">
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
       </Trigger>
     </Style.Triggers>
   </Style>
@@ -137,24 +141,17 @@
     <Setter Property="HorizontalContentAlignment" Value="Left" />
   </Style>
 
-  <Style TargetType="TextBox">
-    <Setter Property="Background" Value="{DynamicResource InputBackgroundBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
-    <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="Padding" Value="8,6" />
+  <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
     <Setter Property="FontSize" Value="13" />
   </Style>
 
-  <Style TargetType="CheckBox">
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
     <Setter Property="FontSize" Value="13" />
-    <Setter Property="Margin" Value="0,0,0,10" />
+    <Setter Property="Margin" Value="0,0,0,8" />
   </Style>
 
-  <Style TargetType="ComboBox">
+  <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
     <Setter Property="FontSize" Value="13" />
-    <Setter Property="Padding" Value="8,6" />
     <Setter Property="MinWidth" Value="220" />
   </Style>
 
@@ -163,10 +160,7 @@
     <Setter Property="Margin" Value="0,0,0,6" />
   </Style>
 
-  <Style TargetType="ProgressBar">
+  <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
     <Setter Property="Height" Value="6" />
-    <Setter Property="Background" Value="{DynamicResource ProgressTrackBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="BorderThickness" Value="0" />
   </Style>
 </ResourceDictionary>
