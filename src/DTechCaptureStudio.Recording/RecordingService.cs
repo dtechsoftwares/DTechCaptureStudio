@@ -145,13 +145,22 @@ public sealed partial class RecordingService(
 
         try
         {
-            if (File.Exists(session.FilePath))
+            if (error is NoPictureException && File.Exists(session.FilePath))
+            {
+                // Nothing was recorded. An empty file the app just created is removed; any other file is kept but
+                // not listed as a video, because no player can open it.
+                if (new FileInfo(session.FilePath).Length == 0)
+                {
+                    File.Delete(session.FilePath);
+                }
+            }
+            else if (File.Exists(session.FilePath))
             {
                 entry = await library.AddOrUpdateAsync(entry).ConfigureAwait(false);
                 LogSaved(session.FilePath, status, request.Target.ModeName);
             }
         }
-        catch (Exception ex) when (ex is IOException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
         {
             // The video file itself is safe; only the library entry is missing.
             LogLibraryFailed(ex, session.FilePath);

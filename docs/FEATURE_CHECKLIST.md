@@ -216,6 +216,11 @@ Known gaps:
 | "Recording saved" notice with file name, length and size | Done | Needs first run |
 | Start with Windows (per user, opens in the tray) | Done | Needs first run |
 | Library picks up videos already in the recordings folder | Done | Needs first run |
+| Large on-screen 3-2-1 countdown (excluded from capture); main window minimizes while recording | Done | Needs confirmation on a real PC |
+| Window list hides windows smaller than 64x64 | Done | Real PC (Intel Iris Xe): tiny window hidden, normal one listed |
+| Recording stops with a clear message if no picture arrives in 5 s; no unplayable file is saved or listed | Done | Real PC: fake no-frame source stopped in ~6 s, state Failed |
+| Full-screen recording plays (moov present, 10 s 1920x1200 30 fps) | Done | Real PC (Intel Iris Xe) |
+| All 11 hardware tests pass (recording H.264/HEVC/audio, capture, region, export, webcam) | Done | Real PC (Intel Iris Xe, driver 32.0.101.7088) |
 | Home shows recent recordings with Play and Show in folder; more quick actions; stale "arrives in Phase N" text removed | Done | Page test |
 
 ## Later phases
