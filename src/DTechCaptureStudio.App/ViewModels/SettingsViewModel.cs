@@ -89,6 +89,9 @@ public sealed partial class SettingsViewModel : PageViewModel
     public partial string FileNamePattern { get; set; } = RecordingFileNamer.DefaultPattern;
 
     [ObservableProperty]
+    public partial bool CrashSafeFiles { get; set; }
+
+    [ObservableProperty]
     public partial bool CheckForUpdatesAutomatically { get; set; }
 
     [ObservableProperty]
@@ -171,6 +174,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         CountdownSeconds = s.Recording.CountdownSeconds;
         QualityPreset = RecordingQualityPresets.Find(s.Recording.QualityPresetId) ?? RecordingQualityPresets.HighQuality;
         FileNamePattern = s.Recording.FileNamePattern;
+        CrashSafeFiles = s.Recording.CrashSafeFiles;
         CheckForUpdatesAutomatically = s.Updates.CheckAutomatically;
         Channel = s.Updates.Channel;
         StartStopShortcut = s.Shortcuts.StartStopRecording;
@@ -247,6 +251,7 @@ public sealed partial class SettingsViewModel : PageViewModel
                 CountdownSeconds = CountdownSeconds,
                 QualityPresetId = QualityPreset?.Id ?? RecordingQualityPresets.HighQuality.Id,
                 FileNamePattern = FileNamePattern,
+                CrashSafeFiles = CrashSafeFiles,
             },
             Updates = current.Updates with
             {

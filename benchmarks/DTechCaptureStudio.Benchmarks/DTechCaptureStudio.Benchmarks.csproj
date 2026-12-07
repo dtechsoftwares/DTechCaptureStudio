@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(DTechNetTfm)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- BenchmarkDotNet needs public, non-sealed, non-static benchmark classes and instance methods. -->
+    <NoWarn>$(NoWarn);CA1515;CA1822;CA1001;CA5394</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DTechCaptureStudio.Core\DTechCaptureStudio.Core.csproj" />
+    <ProjectReference Include="..\..\src\DTechCaptureStudio.Media.Abstractions\DTechCaptureStudio.Media.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\DTechCaptureStudio.Updater\DTechCaptureStudio.Updater.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+  </ItemGroup>
+</Project>

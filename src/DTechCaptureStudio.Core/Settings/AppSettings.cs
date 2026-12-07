@@ -276,6 +276,12 @@ public sealed record RecordingSettings
 
     /// <summary>Pattern for automatic file names. See <see cref="RecordingFileNamer"/>.</summary>
     public string FileNamePattern { get; init; } = RecordingFileNamer.DefaultPattern;
+
+    /// <summary>
+    /// Write fragmented MP4, which stays playable up to the last few seconds if the PC or app crashes.
+    /// Some older editors do not open fragmented MP4; turn this off for those.
+    /// </summary>
+    public bool CrashSafeFiles { get; init; } = true;
 }
 
 /// <summary>Updater behaviour.</summary>

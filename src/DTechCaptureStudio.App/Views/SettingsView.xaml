@@ -61,6 +61,10 @@
         <TextBlock Style="{StaticResource CaptionText}" Text="{Binding FileNamePatternError}" Foreground="{DynamicResource ErrorBrush}" Margin="0,4,0,0" />
         <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0"
                    Text="Tokens: {date} {time} {mode} {width} {height} {fps}" />
+        <CheckBox Content="Crash-safe recordings (fragmented MP4: a crash or power cut loses only the last few seconds)"
+                  IsChecked="{Binding CrashSafeFiles}" Margin="0,12,0,0" />
+        <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="24,2,0,0"
+                   Text="Plays in Windows, browsers and most players. Turn off only if an older editor cannot open your recordings." />
       </StackPanel>
     </Border>
 

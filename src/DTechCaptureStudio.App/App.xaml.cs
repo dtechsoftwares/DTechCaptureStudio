@@ -81,6 +81,7 @@ public partial class App : Application
             _host.Services.GetRequiredService<IThemeService>().Apply(settings.Current.General.Theme);
             ShowShell(settings);
             ReportUpdateOutcome(e.Args);
+            await RecoverAfterCrashAsync(paths);
             _ = _host.Services.GetRequiredService<UpdateCoordinator>().CheckInBackgroundAsync();
         }
         catch (Exception ex)
@@ -207,6 +208,40 @@ public partial class App : Application
         {
             _window.Show();
         }
+    }
+
+    /// <summary>Adds a recording cut short by a crash to the library, and clears old temporary files.</summary>
+    private async Task RecoverAfterCrashAsync(AppPaths paths)
+    {
+        var services = _host!.Services;
+        try
+        {
+            var recovered = await services.GetRequiredService<RecordingJournal>().RecoverAsync();
+            if (recovered is not null)
+            {
+                services.GetRequiredService<TrayIconService>().Notify(
+                    "Recording recovered",
+                    $"The app closed unexpectedly while recording. {Path.GetFileName(recovered.FilePath)} was kept and added to the library.");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            Log.Warning(ex, "Recording recovery failed");
+        }
+
+        var logger = services.GetRequiredService<ILogger<App>>();
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                int removed = TempCleaner.Clean(paths.TempFolder, DateTime.UtcNow.AddDays(-2), logger);
+                Log.Debug("Removed {Count} old temporary items", removed);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log.Warning(ex, "Temporary folder cleanup failed");
+            }
+        });
     }
 
     /// <summary>Tells the user how an update went when the update helper restarted the app.</summary>

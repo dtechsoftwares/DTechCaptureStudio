@@ -1,3 +1,4 @@
+using DTechCaptureStudio.Infrastructure;
 using DTechCaptureStudio.Core.Abstractions;
 using DTechCaptureStudio.Core.Library;
 using DTechCaptureStudio.Core.Recording;
@@ -33,7 +34,8 @@ public sealed partial class RecordingService(
     ISettingsService settings,
     IAppPaths paths,
     IRecordingRepository library,
-    ILoggerFactory loggerFactory) : IRecordingService, IDisposable
+    ILoggerFactory loggerFactory,
+    RecordingJournal? journal = null) : IRecordingService, IDisposable
 {
     private readonly ILogger<RecordingService> _logger = loggerFactory.CreateLogger<RecordingService>();
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -67,7 +69,7 @@ public sealed partial class RecordingService(
             var source = captureFactory.Create(request.Target, request.Capture);
             var session = new RecordingSession(
                 source, graphics, clock,
-                captureSize => Plan(request, captureSize, folder, current.Recording.FileNamePattern),
+                captureSize => Plan(request, captureSize, folder, current.Recording.FileNamePattern, current.Recording.CrashSafeFiles),
                 loggerFactory, request.Audio);
             try
             {
@@ -80,6 +82,9 @@ public sealed partial class RecordingService(
             }
 
             Current = session;
+            var size = session.Settings!.OutputSize;
+            journal?.Begin(new JournalEntry(session.FilePath, session.StartedAt, size.Width, size.Height, session.Settings.FramesPerSecond,
+                session.Settings.Codec.ToString(), session.HasAudio));
             _ = WatchAsync(session, request);
             Started?.Invoke(this, session);
             return session;
@@ -100,13 +105,13 @@ public sealed partial class RecordingService(
         return preset.Resolve(captureSize).MakeEven();
     }
 
-    private static RecordingPlan Plan(RecordingRequest request, Resolution captureSize, string folder, string pattern)
+    private static RecordingPlan Plan(RecordingRequest request, Resolution captureSize, string folder, string pattern, bool fragmented)
     {
         var output = OutputSizeFor(request.Resolution, captureSize);
         var encoder = VideoEncoderSettings.FromPreset(request.Quality, output, request.FramesPerSecond, request.Codec);
         string baseName = RecordingFileNamer.BuildBaseName(
             pattern, new FileNameContext(DateTimeOffset.Now, request.Target.ModeName, output, request.FramesPerSecond));
-        return new RecordingPlan(encoder, RecordingFileNamer.GetUniquePath(folder, baseName, ".mp4"));
+        return new RecordingPlan(encoder, RecordingFileNamer.GetUniquePath(folder, baseName, ".mp4"), fragmented);
     }
 
     private static void EnsureFreeSpace(string folder)
@@ -154,6 +159,7 @@ public sealed partial class RecordingService(
         finally
         {
             await session.DisposeAsync().ConfigureAwait(false);
+            journal?.End();
             Current = null;
         }
 

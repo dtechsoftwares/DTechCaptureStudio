@@ -30,7 +30,7 @@ public sealed partial class Mp4VideoWriter : IDisposable
     private int _audioStreamIndex = -1;
     private bool _finalized;
 
-    public Mp4VideoWriter(GraphicsDevice graphics, string filePath, VideoEncoderSettings settings, ILogger logger, AudioTrackSettings? audio = null)
+    public Mp4VideoWriter(GraphicsDevice graphics, string filePath, VideoEncoderSettings settings, ILogger logger, AudioTrackSettings? audio = null, bool fragmented = false)
     {
         ArgumentNullException.ThrowIfNull(graphics);
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
@@ -51,7 +51,8 @@ public sealed partial class Mp4VideoWriter : IDisposable
             using var attributes = MediaFactory.MFCreateAttributes(4);
             attributes.Set(SinkWriterAttributeKeys.ReadwriteEnableHardwareTransforms, 1u);
             attributes.Set(SinkWriterAttributeKeys.D3DManager, _deviceManager);
-            attributes.Set(TranscodeAttributeKeys.TranscodeContainertype, TranscodeContainerTypeGuids.Mpeg4);
+            // Fragmented MP4 writes self-contained fragments, so a crash loses only the last one.
+            attributes.Set(TranscodeAttributeKeys.TranscodeContainertype, fragmented ? TranscodeContainerTypeGuids.Fmpeg4 : TranscodeContainerTypeGuids.Mpeg4);
             _writer = MediaFactory.MFCreateSinkWriterFromURL(filePath, null, attributes);
 
             using (var output = CreateVideoType(settings, settings.Codec == VideoCodec.Hevc ? MediaGuids.Hevc : MediaGuids.H264))

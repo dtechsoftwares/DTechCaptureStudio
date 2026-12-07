@@ -27,6 +27,7 @@ public sealed partial class RecordingSession : IAsyncDisposable
     private readonly GraphicsDevice _graphics;
     private readonly IMediaClock _clock;
     private readonly Func<Resolution, RecordingPlan> _plan;
+    private bool _fragmented;
     private readonly ILogger _logger;
     private readonly Func<string, long?> _freeSpace;
     private readonly TaskCompletionSource<RecordingStopReason> _finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -81,6 +82,7 @@ public sealed partial class RecordingSession : IAsyncDisposable
             var plan = _plan(_source.FrameSize);
             Settings = plan.Settings;
             FilePath = plan.FilePath;
+            _fragmented = plan.Fragmented;
         }
         catch
         {
@@ -224,7 +226,8 @@ public sealed partial class RecordingSession : IAsyncDisposable
 
                 _writer = new Mp4VideoWriter(
                     _graphics, FilePath, Settings!, _logger,
-                    _audio.HasAudio ? new Mp4VideoWriter.AudioTrackSettings(AudioMixer.SampleRate, AudioMixer.Channels, _audio.BitrateKbps) : null);
+                    _audio.HasAudio ? new Mp4VideoWriter.AudioTrackSettings(AudioMixer.SampleRate, AudioMixer.Channels, _audio.BitrateKbps) : null,
+                    _fragmented);
             }
             catch (Exception ex) when (ex is SharpGenException or IOException or UnauthorizedAccessException or NotSupportedException
                                        or ArgumentException or InvalidOperationException or System.Runtime.InteropServices.COMException)
