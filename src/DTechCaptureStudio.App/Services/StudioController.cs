@@ -31,6 +31,7 @@ public sealed partial class StudioController : IDisposable
     private RecordingToolbarWindow? _toolbar;
     private DrawingOverlayWindow? _drawing;
     private bool _takingScreenshot;
+    private bool _minimizedForRecording;
 
     public StudioController(
         HotkeyService hotkeys, IRecordingService recorder, INavigationService navigation, IMonitorService monitors,
@@ -240,6 +241,14 @@ public sealed partial class StudioController : IDisposable
         _toolbarTimer.Start();
         _tray.SetRecording(true);
         UpdateToolbar();
+
+        if (_settings.Current.Recording.MinimizeWhileRecording
+            && System.Windows.Application.Current?.MainWindow is { IsVisible: true } main
+            && main.WindowState != System.Windows.WindowState.Minimized)
+        {
+            main.WindowState = System.Windows.WindowState.Minimized;
+            _minimizedForRecording = true;
+        }
     });
 
     private void OnRecordingCompleted(object? sender, RecordingResult result) => _dispatcher.InvokeAsync(() =>
@@ -250,6 +259,15 @@ public sealed partial class StudioController : IDisposable
         _toolbar = null;
         _drawing?.Close();
         _tray.SetRecording(false);
+
+        if (_minimizedForRecording)
+        {
+            _minimizedForRecording = false;
+            if (System.Windows.Application.Current?.MainWindow is MainWindow main && main.IsVisible)
+            {
+                main.BringToFront();
+            }
+        }
 
         var entry = result.Entry;
         if (File.Exists(entry.FilePath))
