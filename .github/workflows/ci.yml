@@ -38,6 +38,21 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # Also writes the snapshots into the job log (base64, one file per block) so they can be reviewed
+      # from the log API where artifact storage cannot be reached.
+      - name: Print page snapshots
+        if: always()
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'ui-snapshots'
+          if (-not (Test-Path $dir)) { exit 0 }
+          Get-ChildItem $dir -Filter *.png | ForEach-Object {
+            $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+            Write-Output "SNAPSHOT-BEGIN $($_.Name)"
+            for ($i = 0; $i -lt $b64.Length; $i += 4000) { Write-Output ("SNAP " + $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i))) }
+            Write-Output "SNAPSHOT-END $($_.Name)"
+          }
+
       - name: Check for vulnerable packages
         shell: pwsh
         run: |
