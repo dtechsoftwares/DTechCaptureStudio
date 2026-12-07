@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(DTechNetTfm)</TargetFramework>
+    <RootNamespace>DTechCaptureStudio.UpdateHelper</RootNamespace>
+    <Description>Separate program that replaces the app's files after it closes, and rolls back if the new version fails to start.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DTechCaptureStudio.Updater\DTechCaptureStudio.Updater.csproj" />
+  </ItemGroup>
+</Project>

@@ -116,7 +116,7 @@
         <ComboBox ItemsSource="{Binding Channels}" SelectedItem="{Binding Channel}" HorizontalAlignment="Left"
                   AutomationProperties.Name="Update channel" />
         <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0"
-                   Text="These preferences are stored now. The updater that uses them ships in Phase 8." />
+                   Text="Check, download and install updates on the Updates page." />
       </StackPanel>
     </Border>
 

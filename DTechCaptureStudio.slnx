@@ -24,9 +24,13 @@
     <Project Path="src/DTechCaptureStudio.Recording/DTechCaptureStudio.Recording.csproj">
       <Platform Project="x64" />
     </Project>
+    <Project Path="src/DTechCaptureStudio.UpdateHelper/DTechCaptureStudio.UpdateHelper.csproj" />
     <Project Path="src/DTechCaptureStudio.Updater/DTechCaptureStudio.Updater.csproj">
       <Platform Project="x64" />
     </Project>
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/DTechCaptureStudio.ReleaseTool/DTechCaptureStudio.ReleaseTool.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DTechCaptureStudio.Tests.Hardware/DTechCaptureStudio.Tests.Hardware.csproj">

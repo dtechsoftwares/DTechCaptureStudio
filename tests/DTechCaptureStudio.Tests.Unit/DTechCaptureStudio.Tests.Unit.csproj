@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\src\DTechCaptureStudio.Core\DTechCaptureStudio.Core.csproj" />
+    <ProjectReference Include="..\..\src\DTechCaptureStudio.Updater\DTechCaptureStudio.Updater.csproj" />
     <ProjectReference Include="..\..\src\DTechCaptureStudio.Media.Abstractions\DTechCaptureStudio.Media.Abstractions.csproj" />
   </ItemGroup>
 </Project>

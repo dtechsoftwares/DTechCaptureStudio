@@ -148,6 +148,26 @@ Known gaps:
 - Re-encoding runs at decode speed on the CPU path for cropping; very long 4K edits will take a while.
 - No transitions, text overlays or multi-file timelines; the spec asks for trimming and export only.
 
+## Phase 8: GitHub updater
+
+| Feature | Status | Tested on |
+| --- | --- | --- |
+| Check GitHub Releases (manual, and automatic in the background at start-up), Stable/Beta/Development channels | Done | Unit tests (fake GitHub) |
+| Signed release manifest (ECDSA P-256), version/tag/product/channel checks, unsigned or forged releases ignored | Done | Unit tests |
+| Shows current and latest version, release date, notes and download size | Done | Needs first run on Windows |
+| HTTPS download with progress and cancel; size and SHA-256 must match the signed manifest | Done | Unit tests |
+| Package validation: must contain the app, no paths outside the install folder | Done | Unit tests |
+| Separate update helper replaces files after the app closes, then restarts it | Done | Unit tests (folder swap); needs first run |
+| Automatic rollback if the new version fails to start; manual "go back" | Done | Unit tests |
+| Settings, database and recordings preserved; update history recorded and shown | Done | Unit tests (history) |
+| Repository and public key configured in appsettings.json in the install folder; no secrets in the app | Done | Unit tests (options) |
+| Release signing tool (keygen, sign, verify) | Done | Built; used by the release workflow |
+
+Known gaps:
+- Updates stay disabled until the owner creates the signing key and adds the public key (see docs/UPDATES.md).
+- Installs that need administrator rights (Program Files) cannot be swapped by the helper; the installer
+  in Phase 10 installs per user so updates need no elevation.
+
 ## Later phases
 
 Pages for recording, webcam, screenshots, library and editor state which phase delivers them.
@@ -159,6 +179,6 @@ They show no controls until the engine behind them exists.
 - [x] Phase 5: Advanced recording features (see above)
 - [x] Phase 6: Recording library (see above)
 - [x] Phase 7: Video editor (see above)
-- [ ] Phase 8: GitHub updater
+- [x] Phase 8: GitHub updater (see above)
 - [ ] Phase 9: Security and optimization
 - [ ] Phase 10: Packaging and release

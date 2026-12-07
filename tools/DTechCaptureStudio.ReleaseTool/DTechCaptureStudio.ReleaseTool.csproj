@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(DTechNetTfm)</TargetFramework>
+    <RootNamespace>DTechCaptureStudio.ReleaseTool</RootNamespace>
+    <Description>Creates the release signing key and signed release manifests. Used by the release pipeline, never shipped.</Description>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DTechCaptureStudio.Updater\DTechCaptureStudio.Updater.csproj" />
+  </ItemGroup>
+</Project>

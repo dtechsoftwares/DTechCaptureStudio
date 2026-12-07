@@ -2,10 +2,12 @@
   <PropertyGroup>
     <TargetFramework>$(DTechNetTfm)</TargetFramework>
     <RootNamespace>DTechCaptureStudio.Updater</RootNamespace>
-    <Description>GitHub release checking, signed manifest verification and update installation. Implemented in Phase 8.</Description>
+    <Description>GitHub release checking, signed manifest verification, download and package checks.</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\DTechCaptureStudio.Core\DTechCaptureStudio.Core.csproj" />
-    <ProjectReference Include="..\DTechCaptureStudio.Infrastructure\DTechCaptureStudio.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 </Project>
