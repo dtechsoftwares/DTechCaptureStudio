@@ -246,6 +246,7 @@ public sealed partial class RecordingSession : IAsyncDisposable
             LogStarted(FilePath);
 
             var lastDiskCheck = DateTime.UtcNow;
+            var startedUtc = DateTime.UtcNow;
             while (!_stopRequested)
             {
                 while (_source.Frames.TryRead(out var frame))
@@ -258,6 +259,17 @@ public sealed partial class RecordingSession : IAsyncDisposable
                 if (_timeline.TryTick(now, _paused, out long index) && latest is not null)
                 {
                     WriteFrame(latest, index);
+                }
+
+                // Without a single picture the MP4 cannot be finished, so stop early with a clear reason
+                // instead of recording sound into a file no player can open.
+                if (latest is null && !_paused && DateTime.UtcNow - startedUtc > NoPictureTimeout)
+                {
+                    LogNoPicture(NoPictureTimeout.TotalSeconds);
+                    RequestStop(RecordingStopReason.CaptureFailed, new NoPictureException(
+                        $"No picture arrived from what you chose to record in {NoPictureTimeout.TotalSeconds:0} seconds. " +
+                        "If it is a window, make sure it is open on screen and not minimized, or record the screen or a region instead."));
+                    break;
                 }
 
                 if (DateTime.UtcNow - lastDiskCheck > DiskCheckInterval)
@@ -280,6 +292,12 @@ public sealed partial class RecordingSession : IAsyncDisposable
             Finish();
         }
     }
+
+    /// <summary>How long to wait for the first picture before giving up.</summary>
+    private static readonly TimeSpan NoPictureTimeout = TimeSpan.FromSeconds(5);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No frame arrived from the capture source within {Seconds} s; stopping")]
+    private partial void LogNoPicture(double seconds);
 
     private void WriteFrame(VideoFrame frame, long index)
     {
@@ -314,7 +332,17 @@ public sealed partial class RecordingSession : IAsyncDisposable
         try
         {
             _mixer?.Stop();
-            _writer?.Finish();
+            if (_writer is { FramesWritten: 0 })
+            {
+                // Media Foundation cannot write an MP4 header without at least one video frame.
+                _error ??= new NoPictureException("The recording has no picture, so the video file could not be finished.");
+                _stopReason = RecordingStopReason.CaptureFailed;
+            }
+            else
+            {
+                _writer?.Finish();
+            }
+
             State = _stopReason is RecordingStopReason.EncoderFailed or RecordingStopReason.CaptureFailed
                 ? RecordingState.Failed
                 : RecordingState.Completed;
@@ -372,3 +400,6 @@ public sealed partial class RecordingSession : IAsyncDisposable
     [LoggerMessage(Level = LogLevel.Information, Message = "Recording ended ({Reason}): {Duration}, {Missed} missed frame slots")]
     private partial void LogEnded(RecordingStopReason reason, TimeSpan duration, long missed);
 }
+
+/// <summary>The capture source never delivered a frame, so there is no video to save.</summary>
+public sealed class NoPictureException(string message) : InvalidOperationException(message);

@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace DTechCaptureStudio.App.ViewModels;
 
 /// <summary>
-/// Settings center. Phase 1 covers the settings whose behaviour exists today (theme, tray, folders,
+/// Settings center. Covers the settings whose behaviour exists today (theme, tray, folders,
 /// file naming, defaults stored for later phases). Each change is validated before it is saved.
 /// </summary>
 public sealed partial class SettingsViewModel : PageViewModel
@@ -70,6 +70,9 @@ public sealed partial class SettingsViewModel : PageViewModel
     public partial bool StartMinimized { get; set; }
 
     [ObservableProperty]
+    public partial bool StartWithWindows { get; set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RecordingsFolderDisplay))]
     public partial string? RecordingsFolder { get; set; }
 
@@ -90,6 +93,9 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     [ObservableProperty]
     public partial bool CrashSafeFiles { get; set; }
+
+    [ObservableProperty]
+    public partial bool MinimizeWhileRecording { get; set; }
 
     [ObservableProperty]
     public partial bool CheckForUpdatesAutomatically { get; set; }
@@ -169,12 +175,14 @@ public sealed partial class SettingsViewModel : PageViewModel
         Theme = s.General.Theme;
         MinimizeToTray = s.General.MinimizeToTray;
         StartMinimized = s.General.StartMinimized;
+        StartWithWindows = s.General.StartWithWindows;
         RecordingsFolder = s.Storage.RecordingsFolder;
         ScreenshotsFolder = s.Storage.ScreenshotsFolder;
         CountdownSeconds = s.Recording.CountdownSeconds;
         QualityPreset = RecordingQualityPresets.Find(s.Recording.QualityPresetId) ?? RecordingQualityPresets.HighQuality;
         FileNamePattern = s.Recording.FileNamePattern;
         CrashSafeFiles = s.Recording.CrashSafeFiles;
+        MinimizeWhileRecording = s.Recording.MinimizeWhileRecording;
         CheckForUpdatesAutomatically = s.Updates.CheckAutomatically;
         Channel = s.Updates.Channel;
         StartStopShortcut = s.Shortcuts.StartStopRecording;
@@ -240,6 +248,7 @@ public sealed partial class SettingsViewModel : PageViewModel
                 Theme = Theme,
                 MinimizeToTray = MinimizeToTray,
                 StartMinimized = StartMinimized,
+                StartWithWindows = StartWithWindows,
             },
             Storage = current.Storage with
             {
@@ -252,6 +261,7 @@ public sealed partial class SettingsViewModel : PageViewModel
                 QualityPresetId = QualityPreset?.Id ?? RecordingQualityPresets.HighQuality.Id,
                 FileNamePattern = FileNamePattern,
                 CrashSafeFiles = CrashSafeFiles,
+                MinimizeWhileRecording = MinimizeWhileRecording,
             },
             Updates = current.Updates with
             {
@@ -272,11 +282,16 @@ public sealed partial class SettingsViewModel : PageViewModel
         {
             await _settings.SaveAsync(updated);
             _theme.Apply(Theme);
+            if (Environment.ProcessPath is { } exe)
+            {
+                DTechCaptureStudio.Platform.Windows.Interop.StartupRegistration.Set(StartWithWindows, exe);
+            }
+
             ShowConflicts();
             IsStatusError = false;
             StatusMessage = "Settings saved.";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
             LogSaveFailed(ex);
             IsStatusError = true;

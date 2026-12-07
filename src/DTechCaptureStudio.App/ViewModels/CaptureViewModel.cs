@@ -553,12 +553,16 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
         {
             _countdown = new CancellationTokenSource();
             IsCountingDown = true;
+            var token = _countdown.Token;
+            var overlay = new DTechCaptureStudio.App.Overlays.CountdownOverlayWindow(() => _countdown?.Cancel());
             try
             {
+                overlay.Show();
                 for (int i = seconds; i > 0; i--)
                 {
                     Status = $"Recording starts in {i}…";
-                    await Task.Delay(TimeSpan.FromSeconds(1), _countdown.Token).ConfigureAwait(true);
+                    overlay.ShowNumber(i);
+                    await Task.Delay(TimeSpan.FromSeconds(1), token).ConfigureAwait(true);
                 }
             }
             catch (OperationCanceledException)
@@ -568,8 +572,9 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
             }
             finally
             {
+                overlay.Close();
                 IsCountingDown = false;
-                _countdown.Dispose();
+                _countdown?.Dispose();
                 _countdown = null;
             }
         }

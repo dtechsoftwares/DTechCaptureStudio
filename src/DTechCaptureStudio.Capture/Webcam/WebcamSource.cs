@@ -137,7 +137,8 @@ public sealed partial class WebcamSource : IDisposable
         _stop = true;
         _thread?.Join(TimeSpan.FromSeconds(2));
         _reader.Dispose();
-        _mediaSource.Shutdown();
+        // Releasing the source reader already shuts the media source down (the reader owns it by default);
+        // a second Shutdown returns MF_E_SHUTDOWN.
         _mediaSource.Dispose();
         _mfLease.Dispose();
     }

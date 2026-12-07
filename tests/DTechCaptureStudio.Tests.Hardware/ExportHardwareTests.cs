@@ -58,7 +58,10 @@ public sealed class ExportHardwareTests : IDisposable
         var editedInfo = VideoFileReader.Probe(edited.OutputPath);
         Assert.False(edited.StreamCopied);
         Assert.InRange(editedInfo.Duration.TotalSeconds, timeline.OutputDuration.TotalSeconds - 0.3, timeline.OutputDuration.TotalSeconds + 0.3);
-        Assert.Equal(640, editedInfo.Width);
+        // 640x640 is a bounding box: a tall crop is limited by its height (for example 512x640 on a 1920x1200 screen).
+        Assert.Equal(plan.OutputSize!.Value.Width, editedInfo.Width);
+        Assert.Equal(plan.OutputSize!.Value.Height, editedInfo.Height);
+        Assert.True(editedInfo.Width <= 640 && editedInfo.Height <= 640);
         Assert.Equal("AAC", editedInfo.AudioCodec);
         Assert.NotNull(VideoFileReader.ReadFrame(edited.OutputPath, TimeSpan.FromSeconds(1), 160));
         Assert.False(File.Exists(plan.OutputPath + ".partial"));

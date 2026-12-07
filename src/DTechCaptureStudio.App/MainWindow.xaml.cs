@@ -28,10 +28,22 @@ public partial class MainWindow : Window
         Show();
         if (WindowState == WindowState.Minimized)
         {
-            WindowState = WindowState.Normal;
+            WindowState = _restoreState;
         }
 
         Activate();
+    }
+
+    private WindowState _restoreState = WindowState.Maximized;
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        if (WindowState != WindowState.Minimized)
+        {
+            _restoreState = WindowState;
+        }
+
+        base.OnStateChanged(e);
     }
 
     protected override void OnClosing(CancelEventArgs e)

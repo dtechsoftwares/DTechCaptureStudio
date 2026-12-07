@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>$(DTechWindowsTfm)</TargetFramework>
+    <ApplicationManifest>test.manifest</ApplicationManifest>
     <Description>Tests that need a real Windows desktop and GPU. They skip unless DTECH_HARDWARE_TESTS=1.</Description>
   </PropertyGroup>
   <ItemGroup>

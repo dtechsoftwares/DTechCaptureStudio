@@ -98,6 +98,14 @@ public sealed unsafe class WindowEnumerationService : IWindowEnumerationService
             return null;
         }
 
+        // Tiny windows (tray helpers, hidden toolbars) rarely draw anything, so Windows sends no frames for them
+        // and a recording of one has no picture. Region capture uses the same 64x64 minimum.
+        bool minimized = Win32.IsIconic(hwnd);
+        if (!minimized && (bounds.Right - bounds.Left < MinimumSize || bounds.Bottom - bounds.Top < MinimumSize))
+        {
+            return null;
+        }
+
         return new CaptureWindowInfo(
             hwnd,
             title,
@@ -106,6 +114,9 @@ public sealed unsafe class WindowEnumerationService : IWindowEnumerationService
             ScreenRect.FromEdges(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom),
             Win32.IsIconic(hwnd));
     }
+
+    /// <summary>Smallest window width and height offered for recording.</summary>
+    public const int MinimumSize = 64;
 
     private static string GetProcessName(int pid, Dictionary<int, string> cache)
     {

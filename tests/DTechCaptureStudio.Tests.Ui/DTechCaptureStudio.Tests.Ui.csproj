@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(DTechWindowsTfm)</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Description>Loads every page of the app (XAML, styles, templates, layout) so a page that throws fails CI.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DTechCaptureStudio.App\DTechCaptureStudio.App.csproj" />
+  </ItemGroup>
+</Project>

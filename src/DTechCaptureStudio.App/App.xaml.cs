@@ -79,7 +79,7 @@ public partial class App : Application
             await _host.Services.GetRequiredService<IDatabaseMigrator>().MigrateAsync();
 
             _host.Services.GetRequiredService<IThemeService>().Apply(settings.Current.General.Theme);
-            ShowShell(settings);
+            ShowShell(settings, startHidden: e.Args.Contains(DTechCaptureStudio.Platform.Windows.Interop.StartupRegistration.StartupArgument));
             ReportUpdateOutcome(e.Args);
             await RecoverAfterCrashAsync(paths);
             _ = _host.Services.GetRequiredService<UpdateCoordinator>().CheckInBackgroundAsync();
@@ -177,20 +177,29 @@ public partial class App : Application
         return builder.Build();
     }
 
-    private void ShowShell(ISettingsService settings)
+    private void ShowShell(ISettingsService settings, bool startHidden)
     {
         var services = _host!.Services;
         var mainViewModel = services.GetRequiredService<MainViewModel>();
-        _window = new MainWindow(mainViewModel, () => settings.Current.General.MinimizeToTray);
+        // While recording, closing the window always keeps the app (and the recording) running in the tray.
+        _window = new MainWindow(mainViewModel, () => settings.Current.General.MinimizeToTray || services.GetRequiredService<StudioController>().IsRecording);
         MainWindow = _window;
         mainViewModel.Initialize();
 
         var tray = services.GetRequiredService<TrayIconService>();
         tray.Initialize("DTECH CAPTURE STUDIO");
         tray.ShowRequested += (_, _) => _window.BringToFront();
-        tray.ExitRequested += (_, _) => ExitApplication();
+        tray.ExitRequested += (_, _) => _ = ExitApplicationAsync();
 
-        services.GetRequiredService<StudioController>().Initialize();
+        var studio = services.GetRequiredService<StudioController>();
+        studio.Initialize();
+        tray.RecordRequested += (_, _) => _ = studio.StartOrStopAsync();
+        tray.ScreenshotRequested += (_, _) => _ = studio.TakeScreenshotAsync();
+        tray.LibraryRequested += (_, _) =>
+        {
+            services.GetRequiredService<INavigationService>().NavigateTo(PageKey.Library);
+            _window.BringToFront();
+        };
 
         _window.HiddenToTray += (_, _) =>
         {
@@ -204,7 +213,7 @@ public partial class App : Application
         // Closing the window exits the app when tray mode is off.
         _window.Closed += (_, _) => ExitApplication();
 
-        if (!settings.Current.General.StartMinimized)
+        if (!startHidden && !settings.Current.General.StartMinimized)
         {
             _window.Show();
         }
@@ -282,6 +291,29 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Exit from the tray: a recording in progress is stopped and saved first, after asking.</summary>
+    private async Task ExitApplicationAsync()
+    {
+        var studio = _host?.Services.GetRequiredService<StudioController>();
+        if (studio is { IsRecording: true })
+        {
+            var answer = MessageBox.Show(
+                "A recording is in progress. Stop it, save it and exit?",
+                "DTECH CAPTURE STUDIO", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            if (!await studio.StopAndWaitAsync(TimeSpan.FromSeconds(15)))
+            {
+                Log.Warning("Recording did not finish within 15 seconds of exit");
+            }
+        }
+
+        ExitApplication();
+    }
+
     private void ExitApplication()
     {
         if (_window is not null)
@@ -337,15 +369,39 @@ public partial class App : Application
         };
     }
 
+    private bool _errorDialogOpen;
+    private string? _lastErrorMessage;
+    private DateTime _lastErrorShownUtc;
+
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Log.Error(e.Exception, "Unhandled UI exception");
-        MessageBox.Show(
-            $"Something went wrong:\n\n{e.Exception.Message}\n\nThe error was logged. You can keep working, but if problems continue please restart the app.",
-            "DTECH CAPTURE STUDIO",
-            MessageBoxButton.OK,
-            MessageBoxImage.Warning);
         e.Handled = true;
+
+        // One dialog at a time, and the same error at most once a minute, so a repeating failure (for example
+        // a page that fails on every layout pass) cannot bury the screen in message boxes. Every occurrence is logged.
+        string message = e.Exception.Message;
+        if (_errorDialogOpen || (message == _lastErrorMessage && DateTime.UtcNow - _lastErrorShownUtc < TimeSpan.FromMinutes(1)))
+        {
+            return;
+        }
+
+        _errorDialogOpen = true;
+        _lastErrorMessage = message;
+        _lastErrorShownUtc = DateTime.UtcNow;
+        try
+        {
+            MessageBox.Show(
+                $"Something went wrong:\n\n{message}\n\nThe error was logged. You can keep working, but if problems continue please restart the app.",
+                "DTECH CAPTURE STUDIO",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _errorDialogOpen = false;
+            _lastErrorShownUtc = DateTime.UtcNow;
+        }
     }
 
     [LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Information, Message = "DTECH CAPTURE STUDIO {Version} starting on {OperatingSystem}, {Runtime}")]

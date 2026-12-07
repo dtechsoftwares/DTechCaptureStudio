@@ -130,6 +130,9 @@ public sealed record GeneralSettings
     /// <summary>When true, the app starts hidden in the system tray.</summary>
     public bool StartMinimized { get; init; }
 
+    /// <summary>When true, the app starts in the tray when the user signs in to Windows.</summary>
+    public bool StartWithWindows { get; init; }
+
     /// <summary>UI language as an IETF tag. Only "en" ships in 1.0.</summary>
     public string Language { get; init; } = "en";
 }
@@ -282,6 +285,9 @@ public sealed record RecordingSettings
     /// Some older editors do not open fragmented MP4; turn this off for those.
     /// </summary>
     public bool CrashSafeFiles { get; init; } = true;
+
+    /// <summary>Minimizes the main window while recording, so it is not in the way (restored when recording ends).</summary>
+    public bool MinimizeWhileRecording { get; init; } = true;
 }
 
 /// <summary>Updater behaviour.</summary>
