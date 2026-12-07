@@ -9,6 +9,17 @@
   <StackPanel>
     <TextBlock Style="{StaticResource PageTitleText}" Text="{Binding Title}" />
     <TextBlock Style="{StaticResource PageSubtitleText}" Text="{Binding Subtitle}" />
+    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,0,0,12" FontWeight="SemiBold">
+      <TextBlock.Style>
+        <Style TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding HasError}" Value="True">
+              <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </TextBlock.Style>
+    </TextBlock>
 
     <!-- Target -->
     <Border Style="{StaticResource Card}">
@@ -64,27 +75,61 @@
       </StackPanel>
     </Border>
 
+    <!-- Output and recording -->
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Record" />
+        <WrapPanel Margin="0,0,0,8" IsEnabled="{Binding IsBusyRecording, Converter={StaticResource InverseBool}}">
+          <StackPanel Margin="0,0,16,8">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="Resolution" />
+            <ComboBox ItemsSource="{Binding Resolutions}" SelectedItem="{Binding SelectedResolution}" DisplayMemberPath="DisplayName"
+                      MinWidth="200" AutomationProperties.Name="Resolution" />
+          </StackPanel>
+          <StackPanel Margin="0,0,16,8">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="Frame rate" />
+            <ComboBox ItemsSource="{Binding FrameRateChoices}" SelectedItem="{Binding SelectedFramesPerSecond}" MinWidth="90"
+                      AutomationProperties.Name="Frame rate" />
+          </StackPanel>
+          <StackPanel Margin="0,0,16,8">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="Quality" />
+            <ComboBox ItemsSource="{Binding QualityPresets}" SelectedItem="{Binding SelectedQuality}" DisplayMemberPath="DisplayName"
+                      MinWidth="180" AutomationProperties.Name="Quality" />
+          </StackPanel>
+          <StackPanel Margin="0,0,16,8">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="Format" />
+            <ComboBox ItemsSource="{Binding Codecs}" SelectedItem="{Binding SelectedCodec}" MinWidth="100" AutomationProperties.Name="Video format" />
+          </StackPanel>
+        </WrapPanel>
+        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding EncoderDescription}" Margin="0,0,0,4" />
+        <TextBlock Style="{StaticResource CaptionText}" Margin="0,0,0,12"
+                   Text="Videos are never upscaled: a smaller capture keeps its own size. Audio recording arrives in the next phase." />
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+          <Button Content="● Record" Command="{Binding RecordCommand}" Background="{DynamicResource RecordBrush}"
+                  Style="{StaticResource PrimaryButton}" AutomationProperties.Name="Start recording" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Cancel countdown" Margin="8,0,0,0" Command="{Binding CancelCountdownCommand}"
+                  Visibility="{Binding IsCountingDown, Converter={StaticResource BoolToVisibility}}" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Pause" Margin="8,0,0,0" Command="{Binding PauseRecordingCommand}" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Resume" Margin="8,0,0,0" Command="{Binding ResumeRecordingCommand}" />
+          <Button Style="{StaticResource SecondaryButton}" Content="■ Stop" Margin="8,0,0,0" Command="{Binding StopRecordingCommand}" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Show in folder" Margin="8,0,0,0" Command="{Binding ShowLastRecordingCommand}" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding IsRecording, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="{Binding RecordingTime}" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource RecordBrush}" />
+          <TextBlock Style="{StaticResource CaptionText}" Text="{Binding RecordingDetails}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
     <!-- Test -->
     <Border Style="{StaticResource Card}">
       <StackPanel>
         <TextBlock Style="{StaticResource SectionTitleText}" Text="Capture test" />
         <TextBlock Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,0,0,10"
-                   Text="Runs the real capture pipeline and shows a live preview, the measured frame rate and dropped frames. Saving recordings to video files arrives with the encoder in the next phase." />
+                   Text="Runs the real capture pipeline and shows a live preview, the measured frame rate and dropped frames. It does not save a file; use Record for that." />
         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
           <Button Style="{StaticResource PrimaryButton}" Content="Start capture test" Command="{Binding StartTestCommand}" />
           <Button Style="{StaticResource SecondaryButton}" Content="Stop" Margin="8,0,0,0" Command="{Binding StopTestCommand}" />
         </StackPanel>
-        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,0,0,4">
-          <TextBlock.Style>
-            <Style TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding HasError}" Value="True">
-                  <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </TextBlock.Style>
-        </TextBlock>
         <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Statistics}" Margin="0,0,0,10" />
         <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Background="Black" Height="360">
           <Image Source="{Binding Preview}" Stretch="Uniform" RenderOptions.BitmapScalingMode="LowQuality"

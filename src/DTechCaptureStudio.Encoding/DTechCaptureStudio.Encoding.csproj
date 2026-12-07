@@ -2,8 +2,16 @@
   <PropertyGroup>
     <TargetFramework>$(DTechWindowsTfm)</TargetFramework>
     <RootNamespace>DTechCaptureStudio.Encoding</RootNamespace>
-    <Description>Video and audio encoding and muxing. Implemented in Phase 3.</Description>
+    <Description>Video and audio encoding and muxing. Hardware video encoding to MP4 with Media Foundation.</Description>
   </PropertyGroup>
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Vortice.MediaFoundation" />
+    <PackageReference Include="Vortice.Direct3D11" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DTechCaptureStudio.Core\DTechCaptureStudio.Core.csproj" />
     <ProjectReference Include="..\DTechCaptureStudio.Media.Abstractions\DTechCaptureStudio.Media.Abstractions.csproj" />

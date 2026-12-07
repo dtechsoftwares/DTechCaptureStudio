@@ -49,13 +49,38 @@ Known gaps, carried to later phases:
 - Saving to a video file arrives in Phase 3; the pages run a capture test only.
 - Hardware tests (`tests/DTechCaptureStudio.Tests.Hardware`) skip unless `DTECH_HARDWARE_TESTS=1`, because CI runners have no interactive desktop.
 
+## Phase 3: Recording and encoding
+
+| Feature | Status | Tested on |
+| --- | --- | --- |
+| MP4 recording with Media Foundation; hardware encoders (NVIDIA, Intel, AMD) read GPU textures directly | Done | Needs hardware test run |
+| Software encoder fallback when no hardware encoder exists | Done | Needs run on a PC without one |
+| H.264 always; HEVC offered only when a hardware HEVC encoder is installed | Done | Needs hardware test run |
+| Installed encoder detection shown on the record pages | Done | Needs first run on Windows |
+| GPU scaling and BGRA to NV12 (BT.709) conversion, letterboxed, never upscaled | Done | Unit tests (layout); needs hardware run |
+| Constant frame rate output; unchanged screens repeat the last frame | Done | Unit tests (timeline) |
+| Pause and resume with no gap in the video | Done | Unit tests (timeline); needs first run |
+| Sub-millisecond frame pacing with a high-resolution waitable timer | Done | Needs hardware test run |
+| Quality presets: Standard, High, Very High, Professional (bitrate or constant quality) | Done | Unit tests |
+| Countdown before recording (from Settings), cancellable | Done | Needs first run on Windows |
+| Automatic unique file names from the naming pattern | Done | Unit tests (Phase 1) |
+| Stops safely and keeps the file when the drive is nearly full (under 500 MB) or the window closes | Done | Needs first run on Windows |
+| Finished recordings saved to the library database | Done | Integration tests |
+| Recording timer, size and late-frame counter; Show in folder | Done | Needs first run on Windows |
+
+Known gaps, carried to later phases:
+- Audio (Phase 4). Recordings are video only for now, and the page says so.
+- Lossless is listed but refused with an explanation until the FFmpeg encoder is added.
+- If the app or PC crashes mid-recording, the MP4 is not finalized and will not play. Crash-safe (fragmented) MP4 is planned for Phase 9.
+- Global hotkeys and a floating recording toolbar arrive in Phase 5.
+
 ## Later phases
 
 Pages for recording, webcam, screenshots, library and editor state which phase delivers them.
 They show no controls until the engine behind them exists.
 
 - [x] Phase 2: Capture engine (see above)
-- [ ] Phase 3: Recording and encoding
+- [x] Phase 3: Recording and encoding (see above)
 - [ ] Phase 4: Audio
 - [ ] Phase 5: Advanced recording features
 - [ ] Phase 6: Recording library

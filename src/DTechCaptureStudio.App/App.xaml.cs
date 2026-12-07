@@ -1,3 +1,4 @@
+using DTechCaptureStudio.Recording;
 using DTechCaptureStudio.App.Capture;
 using DTechCaptureStudio.Capture;
 using System.Windows;
@@ -132,6 +133,7 @@ public partial class App : Application
         builder.Services.AddSingleton<TrayIconService>();
         builder.Services.AddSingleton<PageFactory>();
         builder.Services.AddDTechCapture();
+        builder.Services.AddDTechRecording();
         builder.Services.AddSingleton<IRegionSelector, RegionSelector>();
         builder.Services.AddSingleton<INavigationService>(sp =>
             new NavigationService(sp.GetRequiredService<PageFactory>().Create));
