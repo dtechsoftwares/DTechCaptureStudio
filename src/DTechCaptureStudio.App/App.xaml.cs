@@ -254,6 +254,19 @@ public partial class App : Application
 
         var tray = _host!.Services.GetRequiredService<TrayIconService>();
         string version = _host.Services.GetRequiredService<AppInfo>().Version;
+        if (args[0] is "--after-update" or "--update-failed" or "--rolled-back")
+        {
+            try
+            {
+                // Keep "Installed apps" in Windows Settings showing the version that is actually installed.
+                DTechCaptureStudio.Platform.Windows.Interop.InstalledAppRegistration.UpdateDisplayVersion(version);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+            {
+                Log.Warning(ex, "Could not update the installed version shown in Windows Settings");
+            }
+        }
+
         switch (args[0])
         {
             case "--after-update":

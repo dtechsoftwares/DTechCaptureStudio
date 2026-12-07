@@ -240,6 +240,20 @@ public sealed class UpdaterTests : IDisposable
     }
 
     [Fact]
+    public void Install_keeps_the_setup_uninstaller()
+    {
+        var (install, history) = MakeInstall();
+        File.WriteAllText(Path.Combine(install, "unins000.exe"), "uninstaller");
+        File.WriteAllText(Path.Combine(install, "unins000.dat"), "log");
+        var installer = new Installer(install, history, _ => { }, (_, _, _, _) => LaunchResult.Healthy);
+
+        Assert.Equal(0, installer.Install(MakePackage(), "1.0.0", "1.1.0", TimeSpan.Zero));
+
+        Assert.Equal("uninstaller", File.ReadAllText(Path.Combine(install, "unins000.exe")));
+        Assert.True(File.Exists(Path.Combine(install, "unins000.dat")));
+    }
+
+    [Fact]
     public void Failed_start_rolls_back_automatically()
     {
         var (install, history) = MakeInstall();

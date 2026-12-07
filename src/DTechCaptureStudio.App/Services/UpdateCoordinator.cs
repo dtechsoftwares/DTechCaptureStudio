@@ -92,12 +92,22 @@ public sealed partial class UpdateCoordinator(
         {
             string helperDir = Path.Combine(paths.TempFolder, "update-helper-" + Guid.NewGuid().ToString("N")[..8]);
             Directory.CreateDirectory(helperDir);
-            foreach (string file in HelperFiles)
+            // Release builds ship a self-contained single-file helper in "updater", so it runs from temp without
+            // the app's runtime files. Development builds use the framework-dependent helper next to the app.
+            string standalone = Path.Combine(InstallDir, "updater", HelperFiles[0]);
+            if (File.Exists(standalone))
             {
-                string source = Path.Combine(InstallDir, file);
-                if (File.Exists(source))
+                File.Copy(standalone, Path.Combine(helperDir, HelperFiles[0]));
+            }
+            else
+            {
+                foreach (string file in HelperFiles)
                 {
-                    File.Copy(source, Path.Combine(helperDir, file));
+                    string source = Path.Combine(InstallDir, file);
+                    if (File.Exists(source))
+                    {
+                        File.Copy(source, Path.Combine(helperDir, file));
+                    }
                 }
             }
 

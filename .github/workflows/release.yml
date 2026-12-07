@@ -1,0 +1,165 @@
+name: Release
+
+# Tag v1.2.3 (or v1.2.3-beta.1) to publish a release. Pull requests that touch packaging build the
+# installer and update package without signing or publishing, so packaging breaks are caught early.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build, without the v (for example 1.0.0 or 1.1.0-beta.1)'
+        required: true
+      channel:
+        description: 'Update channel'
+        type: choice
+        options: [Stable, Beta, Development]
+        default: Stable
+  pull_request:
+    paths:
+      - 'build/**'
+      - 'installer/**'
+      - '.github/workflows/release.yml'
+      - 'src/DTechCaptureStudio.UpdateHelper/**'
+
+permissions:
+  contents: read
+
+env:
+  RELEASES_REPOSITORY: dtechsoftwares/DTechCaptureStudio-releases
+
+jobs:
+  package:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      channel: ${{ steps.version.outputs.channel }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Work out version and channel
+        id: version
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_CHANNEL: ${{ github.event.inputs.channel }}
+        run: |
+          switch ('${{ github.event_name }}') {
+            'push'              { $v = '${{ github.ref_name }}'.TrimStart('v') }
+            'workflow_dispatch' { $v = $env:INPUT_VERSION.TrimStart('v') }
+            default             { $v = '0.0.0-ci.${{ github.run_number }}' }
+          }
+          if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "Not a version: $v" }
+          $channel = if ($env:INPUT_CHANNEL) { $env:INPUT_CHANNEL }
+                     elseif ($v -match '-(beta|rc)') { 'Beta' }
+                     elseif ($v -match '-') { 'Development' }
+                     else { 'Stable' }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "channel=$channel" >> $env:GITHUB_OUTPUT
+
+      - name: Test
+        run: |
+          dotnet build DTechCaptureStudio.slnx -c Release
+          dotnet test --solution DTechCaptureStudio.slnx -c Release --no-build
+
+      - name: Package
+        shell: pwsh
+        env:
+          # Secrets are empty on pull requests, so PR builds are unsigned and have no manifest.
+          DTECH_RELEASE_SIGNING_KEY: ${{ github.event_name != 'pull_request' && secrets.DTECH_RELEASE_SIGNING_KEY || '' }}
+          CODE_SIGNING_PFX_BASE64: ${{ github.event_name != 'pull_request' && secrets.CODE_SIGNING_PFX_BASE64 || '' }}
+          CODE_SIGNING_PFX_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.CODE_SIGNING_PFX_PASSWORD || '' }}
+        run: |
+          $notes = 'artifacts/release-notes.md'
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          if (Test-Path "docs/release-notes/${{ steps.version.outputs.version }}.md") {
+            Copy-Item "docs/release-notes/${{ steps.version.outputs.version }}.md" $notes
+          } else {
+            "DTECH CAPTURE STUDIO ${{ steps.version.outputs.version }}" | Set-Content $notes
+          }
+          ./build/package.ps1 -Version '${{ steps.version.outputs.version }}' -Channel '${{ steps.version.outputs.channel }}' -Notes $notes
+
+      - name: Check the package
+        shell: pwsh
+        run: |
+          $v = '${{ steps.version.outputs.version }}'
+          $zip = "artifacts/DTechCaptureStudio-$v-win-x64.zip"
+          $setup = "artifacts/DTechCaptureStudio-$v-setup-win-x64.exe"
+          foreach ($f in $zip, $setup) { if (-not (Test-Path $f)) { throw "Missing $f" } }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $entries = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip)).Entries.FullName
+          foreach ($e in 'DTechCaptureStudio.exe', 'appsettings.json', 'updater/DTechCaptureStudio.UpdateHelper.exe') {
+            if ($entries -notcontains $e) { throw "$e is missing from the update package" }
+          }
+          # Silent per-user install, check the files, then silent uninstall.
+          $dir = Join-Path $env:RUNNER_TEMP 'dtech-install-test'
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$dir" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Setup exited with $($p.ExitCode)" }
+          if (-not (Test-Path "$dir/DTechCaptureStudio.exe")) { throw 'Setup did not install the app' }
+          if (-not (Test-Path "$dir/unins000.exe")) { throw 'Setup did not install its uninstaller' }
+          $p = Start-Process "$dir/unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Uninstall exited with $($p.ExitCode)" }
+          Start-Sleep -Seconds 3
+          if (Test-Path "$dir/DTechCaptureStudio.exe") { throw 'Uninstall left the app behind' }
+          Write-Host 'Installer installs and uninstalls cleanly.'
+
+      - name: Verify signed manifest against the app's public key
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path artifacts/release-manifest.json)) {
+            throw 'No signed manifest. Add the DTECH_RELEASE_SIGNING_KEY secret (see docs/RELEASING.md).'
+          }
+          $key = (Get-Content src/DTechCaptureStudio.App/appsettings.json | ConvertFrom-Json).Updates.ManifestPublicKeyPem
+          if (-not $key) { throw 'appsettings.json has no ManifestPublicKeyPem, so installed apps could not verify this release.' }
+          $keyFile = Join-Path $env:RUNNER_TEMP 'public.pem'
+          Set-Content $keyFile $key
+          dotnet run --project tools/DTechCaptureStudio.ReleaseTool -c Release -- verify --folder artifacts --public-key $keyFile
+          if ($LASTEXITCODE -ne 0) { throw 'Manifest verification failed' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ steps.version.outputs.version }}
+          path: |
+            artifacts/*.zip
+            artifacts/*.exe
+            artifacts/release-manifest.json
+            artifacts/release-manifest.json.sig
+            artifacts/release-notes.md
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ needs.package.outputs.version }}
+          path: artifacts
+
+      - name: Create GitHub release in the releases repository
+        env:
+          # A fine-grained token with Contents: read and write on the releases repository only.
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          VERSION: ${{ needs.package.outputs.version }}
+          CHANNEL: ${{ needs.package.outputs.channel }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then echo "RELEASES_REPO_TOKEN secret is missing (see docs/RELEASING.md)"; exit 1; fi
+          flags=()
+          if [ "$CHANNEL" != "Stable" ]; then flags+=(--prerelease); fi
+          gh release create "v$VERSION" \
+            --repo "$RELEASES_REPOSITORY" \
+            --title "DTECH CAPTURE STUDIO $VERSION" \
+            --notes-file artifacts/release-notes.md \
+            "${flags[@]}" \
+            artifacts/DTechCaptureStudio-$VERSION-win-x64.zip \
+            artifacts/DTechCaptureStudio-$VERSION-setup-win-x64.exe \
+            artifacts/release-manifest.json \
+            artifacts/release-manifest.json.sig

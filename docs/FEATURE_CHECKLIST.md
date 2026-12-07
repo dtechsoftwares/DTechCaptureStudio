@@ -185,6 +185,23 @@ Known gaps:
   (list in docs/PERFORMANCE.md).
 - No external security audit.
 
+## Phase 10: Packaging and release
+
+| Feature | Status | Tested on |
+| --- | --- | --- |
+| Self-contained win-x64 publish (no .NET install needed) | Done | Release workflow (Windows runner) |
+| Standalone single-file update helper, so updates work without the app's runtime files | Done | Release workflow checks it is in the package |
+| Per-user Inno Setup installer, Start menu and optional desktop shortcut, uninstall keeps user data | Done | Release workflow: silent install and uninstall |
+| Updates keep the setup's uninstaller and refresh the version shown in Settings > Apps | Done | Unit test (uninstaller); registry part needs first run |
+| GitHub release workflow: test, package, verify signed manifest, approval, publish to releases repo | Done | Package job on PR; publish job needs the owner's secrets |
+| Optional Authenticode signing when a certificate is added | Done | Not run: no certificate yet |
+| Release, code signing and install documentation | Done | docs/RELEASING.md, README |
+
+Known gaps:
+- No code-signing certificate yet, so SmartScreen warns on first run. The app does not claim a verified publisher.
+- No release has been published yet: the owner must create the signing key, the releases repository and the
+  secrets listed in docs/RELEASING.md.
+
 ## Later phases
 
 Pages for recording, webcam, screenshots, library and editor state which phase delivers them.
@@ -198,4 +215,4 @@ They show no controls until the engine behind them exists.
 - [x] Phase 7: Video editor (see above)
 - [x] Phase 8: GitHub updater (see above)
 - [x] Phase 9: Security and optimization (see above)
-- [ ] Phase 10: Packaging and release
+- [x] Phase 10: Packaging and release (see above)
