@@ -142,6 +142,7 @@ public partial class App : Application
         builder.Services.AddSingleton<WebcamService>();
         builder.Services.AddSingleton<StudioController>();
         builder.Services.AddSingleton<LibraryService>();
+        builder.Services.AddSingleton<DTechCaptureStudio.Editor.VideoExporter>();
         builder.Services.AddSingleton<INavigationService>(sp =>
             new NavigationService(sp.GetRequiredService<PageFactory>().Create));
 
@@ -152,6 +153,7 @@ public partial class App : Application
         builder.Services.AddTransient<ScreenshotsViewModel>();
         builder.Services.AddTransient<WebcamViewModel>();
         builder.Services.AddTransient<LibraryViewModel>();
+        builder.Services.AddTransient<EditorViewModel>();
 
         return builder.Build();
     }

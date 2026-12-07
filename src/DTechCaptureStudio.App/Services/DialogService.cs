@@ -23,6 +23,12 @@ public interface IDialogService
 
     /// <summary>Opens a file with the program Windows associates with it.</summary>
     void OpenWithDefaultApp(string file);
+
+    /// <summary>Lets the user pick a video file. Returns null when cancelled.</summary>
+    string? PickVideoFile(string? initialFolder);
+
+    /// <summary>Asks where to save an MP4. Returns null when cancelled.</summary>
+    string? PickSaveVideo(string suggestedPath);
 }
 
 /// <inheritdoc />
@@ -70,6 +76,38 @@ public sealed class DialogService : IDialogService
     public void OpenWithDefaultApp(string file)
     {
         using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = file, UseShellExecute = true });
+    }
+
+    /// <inheritdoc />
+    public string? PickVideoFile(string? initialFolder)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Open a video",
+            Filter = "Videos|*.mp4;*.m4v;*.mov;*.mkv;*.wmv;*.avi|All files|*.*",
+        };
+        if (!string.IsNullOrWhiteSpace(initialFolder) && Directory.Exists(initialFolder))
+        {
+            dialog.InitialDirectory = initialFolder;
+        }
+
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+    }
+
+    /// <inheritdoc />
+    public string? PickSaveVideo(string suggestedPath)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Export video",
+            Filter = "MP4 video|*.mp4",
+            DefaultExt = ".mp4",
+            AddExtension = true,
+            OverwritePrompt = true,
+            FileName = Path.GetFileName(suggestedPath),
+            InitialDirectory = Path.GetDirectoryName(suggestedPath),
+        };
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 
     /// <inheritdoc />

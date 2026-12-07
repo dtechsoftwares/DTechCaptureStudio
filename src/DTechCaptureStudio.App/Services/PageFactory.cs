@@ -22,15 +22,7 @@ public sealed class PageFactory
         PageKey.Webcam => _services.GetRequiredService<WebcamViewModel>(),
         PageKey.Screenshots => _services.GetRequiredService<ScreenshotsViewModel>(),
         PageKey.Library => _services.GetRequiredService<LibraryViewModel>(),
-        PageKey.Editor => new PlannedFeatureViewModel(
-            "Video Editor", "", 7,
-            "Trim and polish recordings without leaving the app.",
-            [
-                "Timeline with frame-accurate navigation",
-                "Trim without re-encoding where the file allows it",
-                "Crop, audio volume and mute, resolution conversion",
-                "Export presets with real progress",
-            ]),
+        PageKey.Editor => _services.GetRequiredService<EditorViewModel>(),
         _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Unknown page."),
     };
 

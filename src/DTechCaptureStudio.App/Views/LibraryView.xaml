@@ -61,6 +61,7 @@
         <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Selected.Entry.FilePath}" TextTrimming="CharacterEllipsis" Margin="0,0,0,10" />
         <WrapPanel>
           <Button Style="{StaticResource PrimaryButton}" Content="Play" Command="{Binding PlayCommand}" Margin="0,0,8,8" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Edit or export" Command="{Binding EditCommand}" Margin="0,0,8,8" />
           <Button Style="{StaticResource SecondaryButton}" Content="Open in default player" Command="{Binding OpenExternallyCommand}" Margin="0,0,8,8" />
           <Button Style="{StaticResource SecondaryButton}" Content="Show in folder" Command="{Binding ShowInFolderCommand}" Margin="0,0,8,8" />
           <Button Style="{StaticResource SecondaryButton}" Content="Rename…" Command="{Binding StartRenameCommand}" Margin="0,0,8,8" />
