@@ -38,7 +38,7 @@ public class AppSettingsTests
         var fixedUp = broken.Normalize();
 
         Assert.Equal(AppSettings.CurrentSchemaVersion, fixedUp.SchemaVersion);
-        Assert.Equal(AppTheme.Dark, fixedUp.General.Theme);
+        Assert.Equal(AppTheme.System, fixedUp.General.Theme);
         Assert.Equal("en", fixedUp.General.Language);
         Assert.Equal(RecordingSettings.MaxCountdownSeconds, fixedUp.Recording.CountdownSeconds);
         Assert.Equal(RecordingQualityPresets.HighQuality.Id, fixedUp.Recording.QualityPresetId);

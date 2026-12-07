@@ -26,6 +26,17 @@ jobs:
 
       - name: Test
         run: dotnet test --solution DTechCaptureStudio.slnx -c Release --no-build
+        env:
+          DTECH_UI_SNAPSHOTS: ${{ runner.temp }}/ui-snapshots
+
+      - name: Upload page snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-snapshots
+          path: ${{ runner.temp }}/ui-snapshots
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Check for vulnerable packages
         shell: pwsh

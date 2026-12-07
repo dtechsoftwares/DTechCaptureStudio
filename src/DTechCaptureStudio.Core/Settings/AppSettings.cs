@@ -7,6 +7,9 @@ public enum AppTheme
 {
     Dark,
     Light,
+
+    /// <summary>Follow the Windows app mode (Settings > Personalisation > Colours).</summary>
+    System,
 }
 
 /// <summary>Release channel the updater follows.</summary>
@@ -122,7 +125,7 @@ public sealed record AppSettings
 /// <summary>General application behaviour.</summary>
 public sealed record GeneralSettings
 {
-    public AppTheme Theme { get; init; } = AppTheme.Dark;
+    public AppTheme Theme { get; init; } = AppTheme.System;
 
     /// <summary>When true, closing the main window hides it to the system tray instead of exiting.</summary>
     public bool MinimizeToTray { get; init; } = true;

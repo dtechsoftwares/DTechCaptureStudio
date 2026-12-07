@@ -14,6 +14,7 @@ project pages.
 | Dapper | Apache 2.0 | https://github.com/DapperLib/Dapper |
 | Serilog, Serilog.Extensions.Hosting, Serilog.Sinks.File, Serilog.Sinks.Async | Apache 2.0 | https://github.com/serilog |
 | H.NotifyIcon | MIT | https://github.com/HavenDV/H.NotifyIcon |
+| WPF UI (Fluent controls and window) | MIT | https://github.com/lepoco/wpfui |
 | Vortice.Windows (Direct3D11, DXGI, MediaFoundation) | MIT | https://github.com/amerkoleci/Vortice.Windows |
 | SharpGen.Runtime | MIT | https://github.com/SharpGenTools/SharpGenTools |
 | NAudio (Core, Wasapi), including the WDL resampler | MIT (WDL resampler: zlib-style) | https://github.com/naudio/NAudio |
