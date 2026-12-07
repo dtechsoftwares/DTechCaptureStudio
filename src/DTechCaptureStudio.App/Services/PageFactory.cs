@@ -16,31 +16,9 @@ public sealed class PageFactory
         PageKey.Home => _services.GetRequiredService<HomeViewModel>(),
         PageKey.Settings => _services.GetRequiredService<SettingsViewModel>(),
         PageKey.About => _services.GetRequiredService<AboutViewModel>(),
-        PageKey.RecordScreen => new PlannedFeatureViewModel(
-            "Record Screen", "", 3,
-            "Full-screen recording of any monitor, or the whole desktop across monitors, at up to native resolution.",
-            [
-                "Pick a monitor, or record all monitors as one combined desktop",
-                "720p, 1080p, 1440p, 4K or native resolution, never upscaled",
-                "15 to 120 fps, limited to what the monitor and encoder can sustain",
-                "Hardware encoding on NVIDIA, AMD and Intel GPUs, with software fallback",
-            ]),
-        PageKey.RecordWindow => new PlannedFeatureViewModel(
-            "Record Window", "", 3,
-            "Record a single application window, even while other windows cover it.",
-            [
-                "Choose from a live list of open windows",
-                "Keeps recording when the window is covered by others",
-                "Follows the window when it moves or resizes",
-            ]),
-        PageKey.RecordRegion => new PlannedFeatureViewModel(
-            "Record Region", "", 3,
-            "Draw a rectangle on screen and record only that area.",
-            [
-                "Drag to select, then resize and move the region",
-                "Preset and custom sizes, with visible boundary indicators",
-                "Cropped on the GPU so the CPU never copies pixels",
-            ]),
+        PageKey.RecordScreen => CreateCapturePage(CaptureMode.Screen),
+        PageKey.RecordWindow => CreateCapturePage(CaptureMode.Window),
+        PageKey.RecordRegion => CreateCapturePage(CaptureMode.Region),
         PageKey.Webcam => new PlannedFeatureViewModel(
             "Webcam", "", 5,
             "Add your camera to recordings, or record the camera on its own.",
@@ -77,4 +55,7 @@ public sealed class PageFactory
             ]),
         _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Unknown page."),
     };
+
+    private CaptureViewModel CreateCapturePage(CaptureMode mode) =>
+        ActivatorUtilities.CreateInstance<CaptureViewModel>(_services, mode);
 }

@@ -38,10 +38,16 @@ src/
 tests/
   DTechCaptureStudio.Tests.Unit          Fast tests, no file system
   DTechCaptureStudio.Tests.Integration   File system and SQLite tests
+  DTechCaptureStudio.Tests.Hardware      Real capture on a Windows desktop (opt-in)
 docs/                                    Architecture, feature checklist, notices
 ```
 
-Hardware-dependent test and benchmark projects are added in Phases 2 and 3.
+Hardware tests need a signed-in Windows desktop and skip by default. Run them with:
+
+```powershell
+$env:DTECH_HARDWARE_TESTS = "1"
+dotnet test --project tests/DTechCaptureStudio.Tests.Hardware
+```
 
 ## Documentation
 

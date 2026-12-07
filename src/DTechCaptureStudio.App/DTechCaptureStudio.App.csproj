@@ -2,7 +2,6 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>$(DTechWindowsTfm)</TargetFramework>
-    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
     <RootNamespace>DTechCaptureStudio.App</RootNamespace>
     <AssemblyName>DTechCaptureStudio</AssemblyName>
@@ -23,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\DTechCaptureStudio.Core\DTechCaptureStudio.Core.csproj" />
     <ProjectReference Include="..\DTechCaptureStudio.Infrastructure\DTechCaptureStudio.Infrastructure.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Capture\DTechCaptureStudio.Capture.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
