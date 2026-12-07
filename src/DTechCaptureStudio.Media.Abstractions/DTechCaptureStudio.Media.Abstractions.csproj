@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(DTechNetTfm)</TargetFramework>
+    <RootNamespace>DTechCaptureStudio.Media.Abstractions</RootNamespace>
+    <Description>Frame, audio buffer and clock types shared by the capture, audio and encoding engines. Implemented in Phase 2.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DTechCaptureStudio.Core\DTechCaptureStudio.Core.csproj" />
+  </ItemGroup>
+</Project>

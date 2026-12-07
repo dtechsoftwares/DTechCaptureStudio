@@ -1,0 +1,26 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Missing XML docs are reported but do not fail the build; public APIs that matter are documented. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <!-- Lets the solution build on non-Windows CI agents; the app itself only runs on Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Company>DTech Softwares</Company>
+    <Product>DTECH CAPTURE STUDIO</Product>
+    <Authors>DTech Softwares</Authors>
+    <Copyright>© 2026 DTech Softwares. All rights reserved.</Copyright>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Shared target frameworks. -->
+    <DTechNetTfm>net10.0</DTechNetTfm>
+    <DTechWindowsTfm>net10.0-windows10.0.19041.0</DTechWindowsTfm>
+  </PropertyGroup>
+</Project>

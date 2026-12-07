@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(DTechNetTfm)</TargetFramework>
+    <RootNamespace>DTechCaptureStudio.Core</RootNamespace>
+    <Description>Domain models, settings and contracts shared by every DTECH CAPTURE STUDIO project.</Description>
+  </PropertyGroup>
+</Project>

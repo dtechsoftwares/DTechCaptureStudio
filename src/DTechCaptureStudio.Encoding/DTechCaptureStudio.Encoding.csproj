@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(DTechWindowsTfm)</TargetFramework>
+    <RootNamespace>DTechCaptureStudio.Encoding</RootNamespace>
+    <Description>Video and audio encoding and muxing. Implemented in Phase 3.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DTechCaptureStudio.Core\DTechCaptureStudio.Core.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Media.Abstractions\DTechCaptureStudio.Media.Abstractions.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Platform.Windows\DTechCaptureStudio.Platform.Windows.csproj" />
+  </ItemGroup>
+</Project>

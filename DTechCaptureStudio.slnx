@@ -1,0 +1,39 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DTechCaptureStudio.App/DTechCaptureStudio.App.csproj" />
+    <Project Path="src/DTechCaptureStudio.Audio/DTechCaptureStudio.Audio.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/DTechCaptureStudio.Capture/DTechCaptureStudio.Capture.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/DTechCaptureStudio.Core/DTechCaptureStudio.Core.csproj" />
+    <Project Path="src/DTechCaptureStudio.Editor/DTechCaptureStudio.Editor.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/DTechCaptureStudio.Encoding/DTechCaptureStudio.Encoding.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/DTechCaptureStudio.Infrastructure/DTechCaptureStudio.Infrastructure.csproj" />
+    <Project Path="src/DTechCaptureStudio.Media.Abstractions/DTechCaptureStudio.Media.Abstractions.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/DTechCaptureStudio.Platform.Windows/DTechCaptureStudio.Platform.Windows.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/DTechCaptureStudio.Recording/DTechCaptureStudio.Recording.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/DTechCaptureStudio.Updater/DTechCaptureStudio.Updater.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DTechCaptureStudio.Tests.Integration/DTechCaptureStudio.Tests.Integration.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tests/DTechCaptureStudio.Tests.Unit/DTechCaptureStudio.Tests.Unit.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+</Solution>

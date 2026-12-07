@@ -1,0 +1,245 @@
+using System.Windows;
+using System.Windows.Threading;
+using DTechCaptureStudio.App.Services;
+using DTechCaptureStudio.App.ViewModels;
+using DTechCaptureStudio.Core.Settings;
+using DTechCaptureStudio.Infrastructure;
+using DTechCaptureStudio.Infrastructure.Data;
+using DTechCaptureStudio.Infrastructure.Logging;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Serilog;
+
+namespace DTechCaptureStudio.App;
+
+/// <summary>
+/// Composition root. Builds the generic host (DI, configuration, logging), prepares settings and the
+/// database, then shows the main window and tray icon.
+/// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage(
+    "Design",
+    "CA1001:Types that own disposable fields should be disposable",
+    Justification = "WPF Application is not disposable; the mutex, signal and host are released in OnExit.")]
+public partial class App : Application
+{
+    private const string InstanceName = @"Local\DTechSoftwares.DTechCaptureStudio";
+
+    private Mutex? _instanceMutex;
+    private EventWaitHandle? _activationSignal;
+    private RegisteredWaitHandle? _activationWait;
+    private IHost? _host;
+    private MainWindow? _window;
+    private ILogger<App>? _logger;
+    private bool _trayHintShown;
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        if (!TryBecomePrimaryInstance())
+        {
+            Shutdown(0);
+            return;
+        }
+
+        var appInfo = new AppInfo();
+        var paths = new AppPaths();
+
+        try
+        {
+            paths.EnsureCreated();
+            Log.Logger = LoggingSetup.CreateLogger(paths, appInfo.Version);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show($"DTECH CAPTURE STUDIO could not create its data folder:\n{paths.DataFolder}\n\n{ex.Message}",
+                appInfo.ProductName, MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
+
+        RegisterGlobalExceptionHandlers();
+
+        try
+        {
+            _host = BuildHost(paths, appInfo);
+            await _host.StartAsync();
+            _logger = _host.Services.GetRequiredService<ILogger<App>>();
+            LogStarting(_logger, appInfo.Version, appInfo.OperatingSystem, appInfo.Runtime);
+
+            var settings = _host.Services.GetRequiredService<ISettingsService>();
+            await settings.LoadAsync();
+            await _host.Services.GetRequiredService<IDatabaseMigrator>().MigrateAsync();
+
+            _host.Services.GetRequiredService<IThemeService>().Apply(settings.Current.General.Theme);
+            ShowShell(settings);
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex, "Start-up failed");
+            MessageBox.Show($"DTECH CAPTURE STUDIO could not start.\n\n{ex.Message}\n\nDetails were written to:\n{paths.LogsFolder}",
+                appInfo.ProductName, MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _activationWait?.Unregister(null);
+        _activationSignal?.Dispose();
+
+        if (_host is not null)
+        {
+            if (_logger is not null)
+            {
+                LogExiting(_logger, e.ApplicationExitCode);
+            }
+
+
+            // Stop synchronously: OnExit cannot be awaited. Five seconds bounds a hung shutdown.
+            _host.StopAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+            _host.Dispose();
+        }
+
+        Log.CloseAndFlush();
+
+        if (_instanceMutex is not null)
+        {
+            _instanceMutex.ReleaseMutex();
+            _instanceMutex.Dispose();
+        }
+
+        base.OnExit(e);
+    }
+
+    private static IHost BuildHost(AppPaths paths, AppInfo appInfo)
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            DisableDefaults = true,
+            ContentRootPath = AppContext.BaseDirectory,
+        });
+
+        builder.Services.AddSerilog(Log.Logger, dispose: false);
+        builder.Services.AddDTechInfrastructure(paths);
+
+        builder.Services.AddSingleton(appInfo);
+        builder.Services.AddSingleton<IThemeService, ThemeService>();
+        builder.Services.AddSingleton<IDialogService, DialogService>();
+        builder.Services.AddSingleton<TrayIconService>();
+        builder.Services.AddSingleton<PageFactory>();
+        builder.Services.AddSingleton<INavigationService>(sp =>
+            new NavigationService(sp.GetRequiredService<PageFactory>().Create));
+
+        builder.Services.AddSingleton<MainViewModel>();
+        builder.Services.AddTransient<HomeViewModel>();
+        builder.Services.AddTransient<SettingsViewModel>();
+        builder.Services.AddTransient<AboutViewModel>();
+
+        return builder.Build();
+    }
+
+    private void ShowShell(ISettingsService settings)
+    {
+        var services = _host!.Services;
+        var mainViewModel = services.GetRequiredService<MainViewModel>();
+        _window = new MainWindow(mainViewModel, () => settings.Current.General.MinimizeToTray);
+        MainWindow = _window;
+        mainViewModel.Initialize();
+
+        var tray = services.GetRequiredService<TrayIconService>();
+        tray.Initialize("DTECH CAPTURE STUDIO");
+        tray.ShowRequested += (_, _) => _window.BringToFront();
+        tray.ExitRequested += (_, _) => ExitApplication();
+
+        _window.HiddenToTray += (_, _) =>
+        {
+            if (!_trayHintShown)
+            {
+                _trayHintShown = true;
+                tray.Notify("DTECH CAPTURE STUDIO is still running", "It keeps running in the tray. Right-click the icon to exit.");
+            }
+        };
+
+        // Closing the window exits the app when tray mode is off.
+        _window.Closed += (_, _) => ExitApplication();
+
+        if (!settings.Current.General.StartMinimized)
+        {
+            _window.Show();
+        }
+    }
+
+    private void ExitApplication()
+    {
+        if (_window is not null)
+        {
+            _window.IsExiting = true;
+        }
+
+        Shutdown(0);
+    }
+
+    /// <summary>
+    /// Holds a named mutex so only one copy runs. A second launch signals the first copy to come to the
+    /// front, then exits.
+    /// </summary>
+    private bool TryBecomePrimaryInstance()
+    {
+        _instanceMutex = new Mutex(initiallyOwned: true, InstanceName, out bool createdNew);
+        var signal = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName + ".Activate");
+
+        if (!createdNew)
+        {
+            signal.Set();
+            signal.Dispose();
+            _instanceMutex.Dispose();
+            _instanceMutex = null;
+            return false;
+        }
+
+        _activationSignal = signal;
+        _activationWait = ThreadPool.RegisterWaitForSingleObject(
+            signal,
+            (_, _) => Dispatcher.BeginInvoke(() => _window?.BringToFront()),
+            state: null,
+            Timeout.Infinite,
+            executeOnlyOnce: false);
+        return true;
+    }
+
+    private void RegisterGlobalExceptionHandlers()
+    {
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            Log.Fatal(args.ExceptionObject as Exception, "Unhandled exception; the application will terminate");
+            Log.CloseAndFlush();
+        };
+
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            Log.Error(args.Exception, "Unobserved task exception");
+            args.SetObserved();
+        };
+    }
+
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        Log.Error(e.Exception, "Unhandled UI exception");
+        MessageBox.Show(
+            $"Something went wrong:\n\n{e.Exception.Message}\n\nThe error was logged. You can keep working, but if problems continue please restart the app.",
+            "DTECH CAPTURE STUDIO",
+            MessageBoxButton.OK,
+            MessageBoxImage.Warning);
+        e.Handled = true;
+    }
+
+    [LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Information, Message = "DTECH CAPTURE STUDIO {Version} starting on {OperatingSystem}, {Runtime}")]
+    private static partial void LogStarting(Microsoft.Extensions.Logging.ILogger logger, string version, string operatingSystem, string runtime);
+
+    [LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Information, Message = "Exiting with code {ExitCode}")]
+    private static partial void LogExiting(Microsoft.Extensions.Logging.ILogger logger, int exitCode);
+}
