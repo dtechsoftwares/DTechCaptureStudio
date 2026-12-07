@@ -202,6 +202,22 @@ Known gaps:
 - No release has been published yet: the owner must create the signing key, the releases repository and the
   secrets listed in docs/RELEASING.md.
 
+## First-run fixes (after the first run on a real PC)
+
+| Change | Status | Tested on |
+| --- | --- | --- |
+| Webcam page no longer crashes (slider bounds were the wrong type) | Done | Page test: failed before the fix on CI, passes after |
+| Page test opens every page in dark and light themes on Windows CI | Done | CI (windows-latest) |
+| An error shows one dialog at a time; the same error at most once a minute (all are logged) | Done | Code review; needs first run |
+| Main window opens maximized and restores to its last size from the tray | Done | Needs first run |
+| Closing the window while recording keeps recording in the tray | Done | Needs first run |
+| Exit from the tray while recording asks, then stops and saves the recording first | Done | Needs first run |
+| Tray menu: start/stop recording, take screenshot, recordings library | Done | Needs first run |
+| "Recording saved" notice with file name, length and size | Done | Needs first run |
+| Start with Windows (per user, opens in the tray) | Done | Needs first run |
+| Library picks up videos already in the recordings folder | Done | Needs first run |
+| Home shows recent recordings with Play and Show in folder; more quick actions; stale "arrives in Phase N" text removed | Done | Page test |
+
 ## Later phases
 
 Pages for recording, webcam, screenshots, library and editor state which phase delivers them.

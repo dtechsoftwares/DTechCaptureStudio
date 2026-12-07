@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Threading;
 using DTechCaptureStudio.App.Overlays;
 using DTechCaptureStudio.App.ViewModels;
@@ -153,7 +154,36 @@ public sealed partial class StudioController : IDisposable
         }
     }
 
-    private async Task StartOrStopAsync()
+    /// <summary>True while a recording is in progress (including paused).</summary>
+    public bool IsRecording => _recorder.Current is not null;
+
+    /// <summary>
+    /// Stops the current recording and waits until the file is finished and in the library (at most
+    /// <paramref name="timeout"/>). Returns false if it did not finish in time.
+    /// </summary>
+    public async Task<bool> StopAndWaitAsync(TimeSpan timeout)
+    {
+        if (_recorder.Current is not { } session)
+        {
+            return true;
+        }
+
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnDone(object? sender, RecordingResult result) => done.TrySetResult();
+        _recorder.Completed += OnDone;
+        try
+        {
+            await session.StopAsync().ConfigureAwait(true);
+            return await Task.WhenAny(done.Task, Task.Delay(timeout)).ConfigureAwait(true) == done.Task;
+        }
+        finally
+        {
+            _recorder.Completed -= OnDone;
+        }
+    }
+
+    /// <summary>Starts recording with the open recording page's choices (or the screen), or stops the current recording.</summary>
+    public async Task StartOrStopAsync()
     {
         if (_recorder.Current is { } session)
         {
@@ -208,6 +238,7 @@ public sealed partial class StudioController : IDisposable
         _toolbar ??= new RecordingToolbarWindow(PauseOrResume, () => _ = _recorder.Current?.StopAsync(), ToggleDrawing);
         _toolbar.Show();
         _toolbarTimer.Start();
+        _tray.SetRecording(true);
         UpdateToolbar();
     });
 
@@ -218,6 +249,21 @@ public sealed partial class StudioController : IDisposable
         _toolbar?.Close();
         _toolbar = null;
         _drawing?.Close();
+        _tray.SetRecording(false);
+
+        var entry = result.Entry;
+        if (File.Exists(entry.FilePath))
+        {
+            string size = entry.SizeBytes >= 1L << 30 ? $"{entry.SizeBytes / (double)(1L << 30):0.0} GB" : $"{entry.SizeBytes / (double)(1L << 20):0.0} MB";
+            string length = entry.Duration.TotalHours >= 1 ? entry.Duration.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture) : entry.Duration.ToString(@"m\:ss", CultureInfo.InvariantCulture);
+            _tray.Notify(
+                result.Error is null ? "Recording saved" : "Recording stopped early",
+                $"{Path.GetFileName(entry.FilePath)} · {length} · {size}. It is in the Recordings Library.");
+        }
+        else if (result.Error is not null)
+        {
+            _tray.Notify("Recording failed", result.Error.Message);
+        }
     });
 
     private void UpdateToolbar()

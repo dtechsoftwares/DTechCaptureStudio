@@ -20,6 +20,7 @@
                   AutomationProperties.Name="Theme" />
         <CheckBox Content="Keep running in the system tray when the window is closed" IsChecked="{Binding MinimizeToTray}" />
         <CheckBox Content="Start minimized to the system tray" IsChecked="{Binding StartMinimized}" />
+        <CheckBox Content="Start when I sign in to Windows (opens in the tray, ready for shortcuts)" IsChecked="{Binding StartWithWindows}" />
       </StackPanel>
     </Border>
 

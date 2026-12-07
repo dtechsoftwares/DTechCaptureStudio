@@ -118,6 +118,21 @@ public sealed partial class LibraryViewModel : PageViewModel, IDisposable
         IsBusy = true;
         try
         {
+            // Pick up videos saved to the recordings folder outside the app (or before it had a library).
+            try
+            {
+                var (added, _) = await _library.ImportFolderAsync(_library.RecordingsFolder, _recorder.Current?.FilePath).ConfigureAwait(true);
+                if (added > 0)
+                {
+                    HasError = false;
+                    Status = $"Found {added} new video{(added == 1 ? string.Empty : "s")} in your recordings folder.";
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                LogFolderSyncFailed(ex);
+            }
+
             var entries = await _library.GetAllAsync().ConfigureAwait(true);
             long? selectedId = Selected?.Entry.Id;
             _all = entries.Select(e => new LibraryItemViewModel(e)).ToList();
@@ -354,6 +369,9 @@ public sealed partial class LibraryViewModel : PageViewModel, IDisposable
         HasError = true;
         Status = $"{message} ({ex.Message})";
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not read the recordings folder")]
+    private partial void LogFolderSyncFailed(Exception exception);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "{Message}")]
     private partial void LogError(Exception exception, string message);

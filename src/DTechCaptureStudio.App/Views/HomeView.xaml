@@ -43,6 +43,24 @@
               <TextBlock Text="Take a screenshot" Margin="0,8,0,0" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
             </StackPanel>
           </Button>
+          <Button Style="{StaticResource TileButton}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static svc:PageKey.Webcam}">
+            <StackPanel>
+              <TextBlock Text="&#xE8B8;" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{DynamicResource AccentBrush}" />
+              <TextBlock Text="Webcam" Margin="0,8,0,0" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+            </StackPanel>
+          </Button>
+          <Button Style="{StaticResource TileButton}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static svc:PageKey.Library}">
+            <StackPanel>
+              <TextBlock Text="&#xE8F1;" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{DynamicResource AccentBrush}" />
+              <TextBlock Text="My recordings" Margin="0,8,0,0" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+            </StackPanel>
+          </Button>
+          <Button Style="{StaticResource TileButton}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static svc:PageKey.Editor}">
+            <StackPanel>
+              <TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{DynamicResource AccentBrush}" />
+              <TextBlock Text="Edit a video" Margin="0,8,0,0" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+            </StackPanel>
+          </Button>
         </WrapPanel>
       </StackPanel>
     </Border>
@@ -76,8 +94,9 @@
           <TextBlock Style="{StaticResource BodyText}">
             <Run Text="Version" /> <Run Text="{Binding AppInfo.Version, Mode=OneWay}" FontWeight="SemiBold" />
           </TextBlock>
-          <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0"
-                     Text="Secure update checks against DTech's GitHub releases arrive in Phase 8. Until then this build does not connect to the internet." />
+          <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding UpdateSummary}" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Check for updates" HorizontalAlignment="Left" Margin="0,12,0,0"
+                  Command="{Binding NavigateCommand}" CommandParameter="{x:Static svc:PageKey.Updates}" />
         </StackPanel>
       </Border>
     </Grid>
@@ -85,9 +104,42 @@
     <!-- Recent recordings -->
     <Border Style="{StaticResource Card}">
       <StackPanel>
-        <TextBlock Style="{StaticResource SectionTitleText}" Text="Recent recordings" />
-        <TextBlock Style="{StaticResource CaptionText}"
-                   Text="No recordings yet. Recordings you make will appear here once the recording engine ships in Phase 3." />
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="View all"
+                  Command="{Binding NavigateCommand}" CommandParameter="{x:Static svc:PageKey.Library}" />
+          <TextBlock Style="{StaticResource SectionTitleText}" Text="Recent recordings" />
+        </DockPanel>
+        <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                   Text="No recordings yet. Start one from Quick actions or with your recording shortcut; it will appear here as soon as it is saved."
+                   Visibility="{Binding HasRecent, Converter={StaticResource InverseBoolToVisibility}}" />
+        <ItemsControl ItemsSource="{Binding Recent}" Margin="0,8,0,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:RecentRecording}">
+              <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="&#xE714;" FontFamily="{StaticResource IconFont}" FontSize="18" VerticalAlignment="Center" Margin="0,0,12,0"
+                           Foreground="{DynamicResource AccentBrush}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Details}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                            IsEnabled="{Binding Exists}">
+                  <Button Style="{StaticResource SecondaryButton}" Content="Play" Margin="0,0,8,0"
+                          Command="{Binding DataContext.PlayRecordingCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                          CommandParameter="{Binding}" />
+                  <Button Style="{StaticResource SecondaryButton}" Content="Show in folder"
+                          Command="{Binding DataContext.ShowRecordingInFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                          CommandParameter="{Binding}" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
       </StackPanel>
     </Border>
 
@@ -96,7 +148,7 @@
       <StackPanel>
         <TextBlock Style="{StaticResource SectionTitleText}" Text="Recording quality presets" />
         <TextBlock Style="{StaticResource CaptionText}" Margin="0,0,0,12"
-                   Text="Estimates for 1080p at 60 fps. Real sizes depend on what is on screen and are confirmed by the benchmark once encoding ships." />
+                   Text="Estimates for 1080p at 60 fps. Real sizes depend on what is on screen." />
         <ItemsControl ItemsSource="{Binding Presets}">
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="{x:Type vm:PresetSummary}">

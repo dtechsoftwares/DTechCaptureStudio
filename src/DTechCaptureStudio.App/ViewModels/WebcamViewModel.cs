@@ -48,9 +48,9 @@ public sealed partial class WebcamViewModel : PageViewModel, IDisposable
 
     public IReadOnlyList<WebcamShape> Shapes { get; } = Enum.GetValues<WebcamShape>();
 
-    public static int MinSize => OverlaySettings.MinWebcamSize;
+    public static double MinSize => OverlaySettings.MinWebcamSize;
 
-    public static int MaxSize => OverlaySettings.MaxWebcamSize;
+    public static double MaxSize => OverlaySettings.MaxWebcamSize;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenCameraCommand))]

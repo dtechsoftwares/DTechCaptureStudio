@@ -12,6 +12,9 @@ namespace DTechCaptureStudio.App.ViewModels;
 /// <summary>A quality preset with its estimated output for 1080p60, for the home dashboard.</summary>
 public sealed record PresetSummary(string Name, string Description, string Estimate, bool IsDefault);
 
+/// <summary>One recent recording on the home dashboard.</summary>
+public sealed record RecentRecording(string Name, string FilePath, string Details, bool Exists);
+
 /// <summary>Home dashboard.</summary>
 public sealed partial class HomeViewModel : PageViewModel
 {
@@ -20,6 +23,7 @@ public sealed partial class HomeViewModel : PageViewModel
     private readonly IStorageInfoService _storage;
     private readonly IAppPaths _paths;
     private readonly IDialogService _dialogs;
+    private readonly LibraryService _library;
 
     public HomeViewModel(
         INavigationService navigation,
@@ -27,8 +31,10 @@ public sealed partial class HomeViewModel : PageViewModel
         IStorageInfoService storage,
         IAppPaths paths,
         IDialogService dialogs,
+        LibraryService library,
         AppInfo appInfo)
     {
+        _library = library;
         _navigation = navigation;
         _settings = settings;
         _storage = storage;
@@ -59,6 +65,15 @@ public sealed partial class HomeViewModel : PageViewModel
 
     [ObservableProperty]
     public partial IReadOnlyList<PresetSummary> Presets { get; private set; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRecent))]
+    public partial IReadOnlyList<RecentRecording> Recent { get; private set; } = [];
+
+    public bool HasRecent => Recent.Count > 0;
+
+    [ObservableProperty]
+    public partial string UpdateSummary { get; private set; } = string.Empty;
 
     /// <summary>Refreshes storage and presets each time the dashboard is shown.</summary>
     public override void OnNavigatedTo()
@@ -91,6 +106,11 @@ public sealed partial class HomeViewModel : PageViewModel
             IsStorageLow = snapshot.FreeBytes < 10L * 1024 * 1024 * 1024;
         }
 
+        UpdateSummary = current.Updates.CheckAutomatically
+            ? "Updates are checked automatically when the app starts."
+            : "Automatic update checks are off. You can check now on the Updates page.";
+        _ = LoadRecentAsync();
+
         Presets = RecordingQualityPresets.All
             .Select(p => new PresetSummary(
                 p.DisplayName,
@@ -105,6 +125,47 @@ public sealed partial class HomeViewModel : PageViewModel
 
     [RelayCommand]
     private void OpenRecordingsFolder() => _dialogs.OpenFolder(RecordingsFolder);
+
+    [RelayCommand]
+    private void PlayRecording(RecentRecording? item)
+    {
+        if (item is { Exists: true })
+        {
+            _dialogs.OpenWithDefaultApp(item.FilePath);
+        }
+    }
+
+    [RelayCommand]
+    private void ShowRecordingInFolder(RecentRecording? item)
+    {
+        if (item is { Exists: true })
+        {
+            _dialogs.ShowInFolder(item.FilePath);
+        }
+    }
+
+    private async Task LoadRecentAsync()
+    {
+        try
+        {
+            var entries = await _library.GetAllAsync().ConfigureAwait(true);
+            Recent = entries.Take(6).Select(e => new RecentRecording(
+                e.Title,
+                e.FilePath,
+                string.Create(CultureInfo.CurrentCulture,
+                    $"{e.CreatedUtc.ToLocalTime():g} · {FormatDuration(e.Duration)} · {e.Width}×{e.Height} · {FormatBytes(e.SizeBytes)}"),
+                File.Exists(e.FilePath))).ToArray();
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or InvalidOperationException)
+        {
+            // The dashboard still works without the list; the Library page reports the problem in detail.
+            Serilog.Log.Warning(ex, "Recent recordings could not be loaded");
+            Recent = [];
+        }
+    }
+
+    private static string FormatDuration(TimeSpan d) =>
+        d.TotalHours >= 1 ? d.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture) : d.ToString(@"m\:ss", CultureInfo.InvariantCulture);
 
     private static string DescribeEstimate(RecordingQualityPreset preset)
     {

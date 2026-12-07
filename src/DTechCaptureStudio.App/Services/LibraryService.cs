@@ -38,7 +38,11 @@ public sealed partial class LibraryService(
     /// Adds videos in <paramref name="folder"/> (not subfolders) that the library does not know yet. Files
     /// Windows cannot read are skipped and counted. Returns (added, skipped).
     /// </summary>
-    public async Task<(int Added, int Skipped)> ImportFolderAsync(string folder, CancellationToken cancellationToken = default)
+    public async Task<(int Added, int Skipped)> ImportFolderAsync(string folder, CancellationToken cancellationToken = default) =>
+        await ImportFolderAsync(folder, null, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>As above, but never touches <paramref name="skipFile"/> (the file being recorded right now).</summary>
+    public async Task<(int Added, int Skipped)> ImportFolderAsync(string folder, string? skipFile, CancellationToken cancellationToken = default)
     {
         if (!Directory.Exists(folder))
         {
@@ -51,7 +55,8 @@ public sealed partial class LibraryService(
         foreach (string file in Directory.EnumerateFiles(folder))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!VideoExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase) || known.Contains(Path.GetFullPath(file)))
+            if (!VideoExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase) || known.Contains(Path.GetFullPath(file))
+                || (skipFile is not null && string.Equals(Path.GetFullPath(file), Path.GetFullPath(skipFile), StringComparison.OrdinalIgnoreCase)))
             {
                 continue;
             }

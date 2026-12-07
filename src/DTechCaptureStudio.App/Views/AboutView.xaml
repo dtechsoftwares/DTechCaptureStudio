@@ -38,7 +38,7 @@
       <StackPanel>
         <TextBlock Style="{StaticResource SectionTitleText}" Text="Privacy" />
         <TextBlock Style="{StaticResource BodyText}"
-                   Text="Recordings, screenshots and settings stay on this computer. DTECH CAPTURE STUDIO never uploads recordings. The only network connection it will make is the optional update check against DTech's GitHub releases, which arrives in Phase 8 and can be turned off in Settings." />
+                   Text="Recordings, screenshots and settings stay on this computer. DTECH CAPTURE STUDIO never uploads recordings. The only network connection it makes is the update check against DTech's GitHub releases, which can be turned off in Settings." />
       </StackPanel>
     </Border>
 
