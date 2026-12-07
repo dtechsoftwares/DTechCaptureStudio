@@ -1,0 +1,67 @@
+<UserControl x:Class="DTechCaptureStudio.App.Views.WebcamView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:DTechCaptureStudio.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:WebcamViewModel}">
+  <StackPanel>
+    <TextBlock Style="{StaticResource PageTitleText}" Text="Webcam" />
+    <TextBlock Style="{StaticResource PageSubtitleText}" Text="Put your camera on screen as a movable bubble, or record the camera on its own." />
+    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,0,0,12" FontWeight="SemiBold">
+      <TextBlock.Style>
+        <Style TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding HasError}" Value="True">
+              <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </TextBlock.Style>
+    </TextBlock>
+
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Camera" />
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+          <ComboBox ItemsSource="{Binding Cameras}" SelectedItem="{Binding SelectedCamera}" MinWidth="320" AutomationProperties.Name="Camera" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Refresh" Margin="8,0,0,0" Command="{Binding RefreshCamerasCommand}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal">
+          <Button Style="{StaticResource PrimaryButton}" Content="Show camera" Command="{Binding OpenCameraCommand}" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Hide camera" Margin="8,0,0,0" Command="{Binding CloseCameraCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Bubble" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Shape" />
+        <ComboBox ItemsSource="{Binding Shapes}" SelectedItem="{Binding Shape}" HorizontalAlignment="Left" MinWidth="180" Margin="0,0,0,12"
+                  AutomationProperties.Name="Bubble shape" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Size" />
+        <StackPanel Orientation="Horizontal">
+          <Slider Minimum="{x:Static vm:WebcamViewModel.MinSize}" Maximum="{x:Static vm:WebcamViewModel.MaxSize}" Value="{Binding BubbleSize}" Width="260" IsSnapToTickEnabled="True"
+                  TickFrequency="20" AutomationProperties.Name="Bubble size" />
+          <TextBlock Style="{StaticResource BodyText}" Text="{Binding BubbleSize}" Margin="8,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0" TextWrapping="Wrap"
+                   Text="Drag the bubble to move it. Right-click it to close the camera. Window recordings capture only their window, so they do not include the bubble." />
+      </StackPanel>
+    </Border>
+
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Camera-only recording" />
+        <TextBlock Style="{StaticResource CaptionText}" Margin="0,0,0,10" TextWrapping="Wrap"
+                   Text="Records the bubble at its on-screen size with your microphone if it is turned on for recordings. Make the bubble larger for a sharper video." />
+        <StackPanel Orientation="Horizontal">
+          <Button Style="{StaticResource PrimaryButton}" Content="Record camera" Command="{Binding RecordCameraCommand}" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Show last recording" Margin="8,0,0,0" Command="{Binding ShowLastRecordingCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

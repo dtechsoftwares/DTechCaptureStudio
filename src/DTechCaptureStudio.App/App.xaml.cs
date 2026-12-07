@@ -137,6 +137,10 @@ public partial class App : Application
         builder.Services.AddDTechRecording();
         builder.Services.AddDTechAudio();
         builder.Services.AddSingleton<IRegionSelector, RegionSelector>();
+        builder.Services.AddSingleton<HotkeyService>();
+        builder.Services.AddSingleton<ScreenshotService>();
+        builder.Services.AddSingleton<WebcamService>();
+        builder.Services.AddSingleton<StudioController>();
         builder.Services.AddSingleton<INavigationService>(sp =>
             new NavigationService(sp.GetRequiredService<PageFactory>().Create));
 
@@ -144,6 +148,8 @@ public partial class App : Application
         builder.Services.AddTransient<HomeViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
         builder.Services.AddTransient<AboutViewModel>();
+        builder.Services.AddTransient<ScreenshotsViewModel>();
+        builder.Services.AddTransient<WebcamViewModel>();
 
         return builder.Build();
     }
@@ -160,6 +166,8 @@ public partial class App : Application
         tray.Initialize("DTECH CAPTURE STUDIO");
         tray.ShowRequested += (_, _) => _window.BringToFront();
         tray.ExitRequested += (_, _) => ExitApplication();
+
+        services.GetRequiredService<StudioController>().Initialize();
 
         _window.HiddenToTray += (_, _) =>
         {

@@ -15,6 +15,12 @@
   <DataTemplate DataType="{x:Type vm:CaptureViewModel}">
     <views:CaptureView />
   </DataTemplate>
+  <DataTemplate DataType="{x:Type vm:ScreenshotsViewModel}">
+    <views:ScreenshotsView />
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type vm:WebcamViewModel}">
+    <views:WebcamView />
+  </DataTemplate>
   <DataTemplate DataType="{x:Type vm:PlannedFeatureViewModel}">
     <views:PlannedFeatureView />
   </DataTemplate>

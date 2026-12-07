@@ -18,6 +18,9 @@ public interface IRecordingService
     /// <summary>Raised when a recording has ended and its library entry is saved.</summary>
     event EventHandler<RecordingResult>? Completed;
 
+    /// <summary>Raised after a recording has started.</summary>
+    event EventHandler<RecordingSession>? Started;
+
     /// <summary>Starts a recording. Throws with a user-readable message when it cannot start.</summary>
     Task<RecordingSession> StartAsync(RecordingRequest request, CancellationToken cancellationToken = default);
 }
@@ -40,6 +43,9 @@ public sealed partial class RecordingService(
 
     /// <inheritdoc />
     public event EventHandler<RecordingResult>? Completed;
+
+    /// <inheritdoc />
+    public event EventHandler<RecordingSession>? Started;
 
     /// <inheritdoc />
     public async Task<RecordingSession> StartAsync(RecordingRequest request, CancellationToken cancellationToken = default)
@@ -75,6 +81,7 @@ public sealed partial class RecordingService(
 
             Current = session;
             _ = WatchAsync(session, request);
+            Started?.Invoke(this, session);
             return session;
         }
         finally

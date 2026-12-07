@@ -1,9 +1,9 @@
 using Vortice.MediaFoundation;
 
-namespace DTechCaptureStudio.Encoding;
+namespace DTechCaptureStudio.Platform.Windows.Media;
 
 /// <summary>Starts Media Foundation once per process and shuts it down when the last user is gone.</summary>
-internal static class MediaFoundationRuntime
+public static class MediaFoundationRuntime
 {
     private static readonly Lock Gate = new();
     private static int _users;

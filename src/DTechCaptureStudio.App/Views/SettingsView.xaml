@@ -9,7 +9,7 @@
   <StackPanel>
     <TextBlock Style="{StaticResource PageTitleText}" Text="Settings" />
     <TextBlock Style="{StaticResource PageSubtitleText}"
-               Text="Audio, video, shortcut and encoder settings are added with the phases that build those engines." />
+               Text="Choices are checked before they are saved. Audio and screenshot options live on their own pages." />
 
     <!-- General -->
     <Border Style="{StaticResource Card}">
@@ -61,6 +61,46 @@
         <TextBlock Style="{StaticResource CaptionText}" Text="{Binding FileNamePatternError}" Foreground="{DynamicResource ErrorBrush}" Margin="0,4,0,0" />
         <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0"
                    Text="Tokens: {date} {time} {mode} {width} {height} {fps}" />
+      </StackPanel>
+    </Border>
+
+    <!-- Shortcuts -->
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Global shortcuts" />
+        <TextBlock Style="{StaticResource CaptionText}" Margin="0,0,0,10" TextWrapping="Wrap"
+                   Text="These work even when the app is in the background. Click a box and press the new combination; Backspace turns a shortcut off." />
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="220" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+          </Grid.RowDefinitions>
+          <TextBlock Style="{StaticResource BodyText}" Text="Start or stop recording" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" Margin="0,3" IsReadOnly="True" Text="{Binding StartStopShortcut}" PreviewKeyDown="OnShortcutKeyDown" AutomationProperties.Name="Start or stop recording shortcut" />
+          <TextBlock Grid.Row="1" Style="{StaticResource BodyText}" Text="Pause or resume" VerticalAlignment="Center" />
+          <TextBox Grid.Row="1" Grid.Column="1" Margin="0,3" IsReadOnly="True" Text="{Binding PauseResumeShortcut}" PreviewKeyDown="OnShortcutKeyDown" AutomationProperties.Name="Pause or resume shortcut" />
+          <TextBlock Grid.Row="2" Style="{StaticResource BodyText}" Text="Take a screenshot" VerticalAlignment="Center" />
+          <TextBox Grid.Row="2" Grid.Column="1" Margin="0,3" IsReadOnly="True" Text="{Binding ScreenshotShortcut}" PreviewKeyDown="OnShortcutKeyDown" AutomationProperties.Name="Screenshot shortcut" />
+          <TextBlock Grid.Row="3" Style="{StaticResource BodyText}" Text="Draw on screen" VerticalAlignment="Center" />
+          <TextBox Grid.Row="3" Grid.Column="1" Margin="0,3" IsReadOnly="True" Text="{Binding DrawingShortcut}" PreviewKeyDown="OnShortcutKeyDown" AutomationProperties.Name="Drawing shortcut" />
+        </Grid>
+        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding ShortcutError}" Foreground="{DynamicResource ErrorBrush}" Margin="0,6,0,0" TextWrapping="Wrap" />
+        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding ShortcutConflicts}" Foreground="{DynamicResource ErrorBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+        <Button Style="{StaticResource SecondaryButton}" Content="Restore default shortcuts" Command="{Binding ResetShortcutsCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+      </StackPanel>
+    </Border>
+
+    <!-- Cursor effects -->
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Cursor effects while recording" />
+        <CheckBox Content="Highlight the mouse pointer" IsChecked="{Binding HighlightCursor}" />
+        <CheckBox Content="Show mouse clicks (blue for left, red for right)" IsChecked="{Binding ShowClicks}" />
+        <TextBlock Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap"
+                   Text="Effects appear in screen and region recordings. Window recordings capture only the chosen window, so they do not include them." />
       </StackPanel>
     </Border>
 
