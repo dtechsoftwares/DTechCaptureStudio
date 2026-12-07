@@ -27,6 +27,9 @@
   <DataTemplate DataType="{x:Type vm:EditorViewModel}">
     <views:EditorView />
   </DataTemplate>
+  <DataTemplate DataType="{x:Type vm:UpdatesViewModel}">
+    <views:UpdatesView />
+  </DataTemplate>
   <DataTemplate DataType="{x:Type vm:PlannedFeatureViewModel}">
     <views:PlannedFeatureView />
   </DataTemplate>

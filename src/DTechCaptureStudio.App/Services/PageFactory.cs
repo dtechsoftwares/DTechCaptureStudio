@@ -15,6 +15,7 @@ public sealed class PageFactory
     {
         PageKey.Home => _services.GetRequiredService<HomeViewModel>(),
         PageKey.Settings => _services.GetRequiredService<SettingsViewModel>(),
+        PageKey.Updates => _services.GetRequiredService<UpdatesViewModel>(),
         PageKey.About => _services.GetRequiredService<AboutViewModel>(),
         PageKey.RecordScreen => CreateCapturePage(CaptureMode.Screen),
         PageKey.RecordWindow => CreateCapturePage(CaptureMode.Window),

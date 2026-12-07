@@ -28,6 +28,7 @@ public sealed partial class MainViewModel : ObservableObject
         FooterItems =
         [
             new(PageKey.Settings, "Settings", "", navigation),
+            new(PageKey.Updates, "Updates", "", navigation),
             new(PageKey.About, "About", "", navigation),
         ];
 

@@ -1,3 +1,4 @@
+using System.Net.Http;
 using DTechCaptureStudio.Audio;
 using DTechCaptureStudio.Recording;
 using DTechCaptureStudio.App.Capture;
@@ -10,6 +11,7 @@ using DTechCaptureStudio.Core.Settings;
 using DTechCaptureStudio.Infrastructure;
 using DTechCaptureStudio.Infrastructure.Data;
 using DTechCaptureStudio.Infrastructure.Logging;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -78,6 +80,8 @@ public partial class App : Application
 
             _host.Services.GetRequiredService<IThemeService>().Apply(settings.Current.General.Theme);
             ShowShell(settings);
+            ReportUpdateOutcome(e.Args);
+            _ = _host.Services.GetRequiredService<UpdateCoordinator>().CheckInBackgroundAsync();
         }
         catch (Exception ex)
         {
@@ -125,6 +129,7 @@ public partial class App : Application
             ContentRootPath = AppContext.BaseDirectory,
         });
 
+        builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"), optional: true, reloadOnChange: false);
         builder.Services.AddSerilog(Log.Logger, dispose: false);
         builder.Services.AddDTechInfrastructure(paths);
 
@@ -143,6 +148,18 @@ public partial class App : Application
         builder.Services.AddSingleton<StudioController>();
         builder.Services.AddSingleton<LibraryService>();
         builder.Services.AddSingleton<DTechCaptureStudio.Editor.VideoExporter>();
+        var updaterOptions = new DTechCaptureStudio.Updater.UpdaterOptions();
+        builder.Configuration.GetSection(DTechCaptureStudio.Updater.UpdaterOptions.SectionName).Bind(updaterOptions);
+        builder.Services.AddSingleton(updaterOptions);
+        builder.Services.AddSingleton(_ =>
+        {
+            var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd($"DTechCaptureStudio/{appInfo.Version}");
+            return http;
+        });
+        builder.Services.AddSingleton<DTechCaptureStudio.Updater.IReleaseSource, DTechCaptureStudio.Updater.GitHubReleaseSource>();
+        builder.Services.AddSingleton<DTechCaptureStudio.Updater.UpdateService>();
+        builder.Services.AddSingleton<UpdateCoordinator>();
         builder.Services.AddSingleton<INavigationService>(sp =>
             new NavigationService(sp.GetRequiredService<PageFactory>().Create));
 
@@ -154,6 +171,7 @@ public partial class App : Application
         builder.Services.AddTransient<WebcamViewModel>();
         builder.Services.AddTransient<LibraryViewModel>();
         builder.Services.AddTransient<EditorViewModel>();
+        builder.Services.AddTransient<UpdatesViewModel>();
 
         return builder.Build();
     }
@@ -188,6 +206,31 @@ public partial class App : Application
         if (!settings.Current.General.StartMinimized)
         {
             _window.Show();
+        }
+    }
+
+    /// <summary>Tells the user how an update went when the update helper restarted the app.</summary>
+    private void ReportUpdateOutcome(string[] args)
+    {
+        if (args.Length < 2)
+        {
+            return;
+        }
+
+        var tray = _host!.Services.GetRequiredService<TrayIconService>();
+        string version = _host.Services.GetRequiredService<AppInfo>().Version;
+        switch (args[0])
+        {
+            case "--after-update":
+                tray.Notify("Update installed", $"DTECH CAPTURE STUDIO was updated from {args[1]} to {version}.");
+                break;
+            case "--update-failed":
+                MessageBox.Show($"The update to {args[1]} could not be completed, so version {version} is still in use. Your settings and recordings are unchanged.\n\nDetails are in Updates > Update history.",
+                    "DTECH CAPTURE STUDIO", MessageBoxButton.OK, MessageBoxImage.Warning);
+                break;
+            case "--rolled-back":
+                tray.Notify("Previous version restored", $"DTECH CAPTURE STUDIO went back from {args[1]} to {version}.");
+                break;
         }
     }
 

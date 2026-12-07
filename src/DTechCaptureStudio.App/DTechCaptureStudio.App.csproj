@@ -26,12 +26,15 @@
     <ProjectReference Include="..\DTechCaptureStudio.Recording\DTechCaptureStudio.Recording.csproj" />
     <ProjectReference Include="..\DTechCaptureStudio.Audio\DTechCaptureStudio.Audio.csproj" />
     <ProjectReference Include="..\DTechCaptureStudio.Editor\DTechCaptureStudio.Editor.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Updater\DTechCaptureStudio.Updater.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.UpdateHelper\DTechCaptureStudio.UpdateHelper.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\logo.png" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\docs\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

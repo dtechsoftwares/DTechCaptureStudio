@@ -15,6 +15,7 @@ public enum PageKey
     Library,
     Editor,
     Settings,
+    Updates,
     About,
 }
 
