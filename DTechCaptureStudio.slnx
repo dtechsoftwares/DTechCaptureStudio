@@ -29,6 +29,9 @@
     </Project>
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/DTechCaptureStudio.Tests.Hardware/DTechCaptureStudio.Tests.Hardware.csproj">
+      <Platform Project="x64" />
+    </Project>
     <Project Path="tests/DTechCaptureStudio.Tests.Integration/DTechCaptureStudio.Tests.Integration.csproj">
       <Platform Project="x64" />
     </Project>

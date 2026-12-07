@@ -70,6 +70,7 @@ public sealed partial class NavigationService : ObservableObject, INavigationSer
             _pages[key] = page;
         }
 
+        CurrentPage?.OnNavigatedFrom();
         CurrentPage = page;
         CurrentKey = key;
         page.OnNavigatedTo();

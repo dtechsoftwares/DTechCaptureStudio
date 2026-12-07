@@ -2,10 +2,19 @@
   <PropertyGroup>
     <TargetFramework>$(DTechWindowsTfm)</TargetFramework>
     <RootNamespace>DTechCaptureStudio.Platform.Windows</RootNamespace>
-    <Description>Direct3D 11, DXGI, Media Foundation and Win32 interop. Implemented from Phase 2.</Description>
+    <Description>Direct3D 11, DXGI, Windows Graphics Capture and Win32 interop.</Description>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Vortice.Direct3D11" />
+    <PackageReference Include="Vortice.DXGI" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DTechCaptureStudio.Core\DTechCaptureStudio.Core.csproj" />
     <ProjectReference Include="..\DTechCaptureStudio.Media.Abstractions\DTechCaptureStudio.Media.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DTechCaptureStudio.Capture" />
   </ItemGroup>
 </Project>

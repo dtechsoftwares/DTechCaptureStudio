@@ -1,0 +1,96 @@
+<UserControl x:Class="DTechCaptureStudio.App.Views.CaptureView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:DTechCaptureStudio.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:CaptureViewModel}">
+  <StackPanel>
+    <TextBlock Style="{StaticResource PageTitleText}" Text="{Binding Title}" />
+    <TextBlock Style="{StaticResource PageSubtitleText}" Text="{Binding Subtitle}" />
+
+    <!-- Target -->
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="What to capture" />
+
+        <StackPanel Visibility="{Binding UsesMonitor, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Style="{StaticResource FieldLabel}" Text="Monitor" />
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+            <ComboBox ItemsSource="{Binding Monitors}" SelectedItem="{Binding SelectedMonitor}" MinWidth="380"
+                      IsEnabled="{Binding IsTesting, Converter={StaticResource InverseBool}}" AutomationProperties.Name="Monitor" />
+            <Button Style="{StaticResource SecondaryButton}" Content="Refresh" Margin="8,0,0,0" Command="{Binding RefreshMonitorsCommand}" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding IsWindowMode, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Style="{StaticResource FieldLabel}" Text="Window" />
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+            <ComboBox ItemsSource="{Binding Windows}" SelectedItem="{Binding SelectedWindow}" DisplayMemberPath="Description" MinWidth="420"
+                      MaxWidth="560" IsEnabled="{Binding IsTesting, Converter={StaticResource InverseBool}}" AutomationProperties.Name="Window" />
+            <Button Style="{StaticResource SecondaryButton}" Content="Refresh" Margin="8,0,0,0" Command="{Binding RefreshWindowsCommand}" />
+          </StackPanel>
+          <TextBlock Style="{StaticResource CaptionText}" Margin="0,0,0,12"
+                     Text="Minimized windows send no new frames until restored. Covered windows keep recording." />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding IsRegionMode, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Style="{StaticResource FieldLabel}" Text="Region" />
+          <TextBlock Style="{StaticResource BodyText}" Text="{Binding RegionDescription}" Margin="0,0,0,8" />
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+            <Button Style="{StaticResource PrimaryButton}" Content="Select region…" Command="{Binding SelectRegionCommand}" />
+            <Button Style="{StaticResource SecondaryButton}" Content="Centered 1280 × 720" Margin="8,0,0,0"
+                    Command="{Binding UseRegionPresetCommand}" CommandParameter="720p" />
+            <Button Style="{StaticResource SecondaryButton}" Content="Centered 1920 × 1080" Margin="8,0,0,0"
+                    Command="{Binding UseRegionPresetCommand}" CommandParameter="1080p" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Options -->
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Capture options" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Capture method" />
+        <ComboBox ItemsSource="{Binding Backends}" SelectedItem="{Binding SelectedBackend}" HorizontalAlignment="Left" MinWidth="320"
+                  Margin="0,0,0,12" AutomationProperties.Name="Capture method" />
+        <CheckBox Content="Capture the mouse pointer" IsChecked="{Binding CaptureCursor}" />
+        <TextBlock Style="{StaticResource CaptionText}" Margin="24,0,0,8"
+                   Text="DXGI Desktop Duplication does not include the pointer yet." />
+        <CheckBox Content="Show the Windows capture border" IsChecked="{Binding ShowCaptureBorder}"
+                  Visibility="{Binding IsBorderToggleSupported, Converter={StaticResource BoolToVisibility}}" />
+      </StackPanel>
+    </Border>
+
+    <!-- Test -->
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Capture test" />
+        <TextBlock Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                   Text="Runs the real capture pipeline and shows a live preview, the measured frame rate and dropped frames. Saving recordings to video files arrives with the encoder in the next phase." />
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+          <Button Style="{StaticResource PrimaryButton}" Content="Start capture test" Command="{Binding StartTestCommand}" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Stop" Margin="8,0,0,0" Command="{Binding StopTestCommand}" />
+        </StackPanel>
+        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,0,0,4">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding HasError}" Value="True">
+                  <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Statistics}" Margin="0,0,0,10" />
+        <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Background="Black" Height="360">
+          <Image Source="{Binding Preview}" Stretch="Uniform" RenderOptions.BitmapScalingMode="LowQuality"
+                 AutomationProperties.Name="Capture preview" />
+        </Border>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

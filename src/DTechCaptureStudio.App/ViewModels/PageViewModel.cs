@@ -12,4 +12,9 @@ public abstract class PageViewModel : ObservableObject
     public virtual void OnNavigatedTo()
     {
     }
+
+    /// <summary>Called when another page replaces this one.</summary>
+    public virtual void OnNavigatedFrom()
+    {
+    }
 }
