@@ -8,5 +8,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\DTechCaptureStudio.Capture\DTechCaptureStudio.Capture.csproj" />
+    <ProjectReference Include="..\..\src\DTechCaptureStudio.Recording\DTechCaptureStudio.Recording.csproj" />
   </ItemGroup>
 </Project>

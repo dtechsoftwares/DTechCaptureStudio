@@ -14,6 +14,9 @@ public interface IDialogService
 
     /// <summary>Opens a folder in File Explorer, creating it first if needed.</summary>
     void OpenFolder(string folder);
+
+    /// <summary>Opens Explorer with <paramref name="file"/> selected.</summary>
+    void ShowInFolder(string file);
 }
 
 /// <inheritdoc />
@@ -48,6 +51,17 @@ public sealed class DialogService : IDialogService
         {
             FileName = "explorer.exe",
             ArgumentList = { folder },
+            UseShellExecute = false,
+        });
+    }
+
+    /// <inheritdoc />
+    public void ShowInFolder(string file)
+    {
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "explorer.exe",
+            Arguments = $"/select,\"{file}\"",
             UseShellExecute = false,
         });
     }

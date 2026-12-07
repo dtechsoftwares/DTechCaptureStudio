@@ -1,0 +1,190 @@
+using DTechCaptureStudio.Core.Recording;
+using DTechCaptureStudio.Platform.Windows.Graphics;
+using Microsoft.Extensions.Logging;
+using Vortice.Direct3D11;
+using Vortice.MediaFoundation;
+
+namespace DTechCaptureStudio.Encoding;
+
+/// <summary>
+/// Encodes NV12 GPU textures to an MP4 file with the Media Foundation sink writer. The sink writer is given the
+/// app's D3D11 device, so a hardware encoder (NVENC, Quick Sync, AMF) reads the textures directly; when none is
+/// available Windows' software encoder is used instead. Call from one thread.
+/// </summary>
+public sealed partial class Mp4VideoWriter : IDisposable
+{
+    // Encoders hold submitted textures asynchronously; with throttling on the sink writer keeps far fewer in flight.
+    private const int RingSize = 16;
+
+    private readonly ILogger _logger;
+    private readonly IDisposable _mfLease;
+    private readonly IMFDXGIDeviceManager _deviceManager;
+    private readonly IMFSinkWriter _writer;
+    private readonly GpuVideoConverter _converter;
+    private readonly ID3D11Texture2D[] _ring;
+    private readonly long _frameDuration;
+    private int _ringIndex;
+    private int _streamIndex;
+    private bool _finalized;
+
+    public Mp4VideoWriter(GraphicsDevice graphics, string filePath, VideoEncoderSettings settings, ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(graphics);
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentNullException.ThrowIfNull(settings);
+        settings.Validate();
+
+        _logger = logger;
+        Settings = settings;
+        FilePath = filePath;
+        _frameDuration = TimeSpan.TicksPerSecond / settings.FramesPerSecond;
+        _mfLease = MediaFoundationRuntime.Acquire();
+
+        try
+        {
+            _deviceManager = MediaFactory.MFCreateDXGIDeviceManager();
+            _deviceManager.ResetDevice(graphics.Device).CheckError();
+
+            using var attributes = MediaFactory.MFCreateAttributes(4);
+            attributes.Set(SinkWriterAttributeKeys.ReadwriteEnableHardwareTransforms, 1u);
+            attributes.Set(SinkWriterAttributeKeys.D3DManager, _deviceManager);
+            attributes.Set(TranscodeAttributeKeys.TranscodeContainertype, TranscodeContainerTypeGuids.Mpeg4);
+            _writer = MediaFactory.MFCreateSinkWriterFromURL(filePath, null, attributes);
+
+            using (var output = CreateVideoType(settings, settings.Codec == VideoCodec.Hevc ? MediaGuids.Hevc : MediaGuids.H264))
+            {
+                output.Set(MediaTypeAttributeKeys.AvgBitrate, (uint)Math.Max(1, settings.BitrateKbps) * 1000u);
+                _streamIndex = _writer.AddStream(output);
+            }
+
+            using (var input = CreateVideoType(settings, MediaGuids.Nv12))
+            using (var encoding = CreateEncodingParameters(settings))
+            {
+                _writer.SetInputMediaType(_streamIndex, input, encoding);
+            }
+
+            _writer.BeginWriting();
+            _converter = new GpuVideoConverter(graphics, settings.OutputSize, settings.FramesPerSecond);
+            _ring = new ID3D11Texture2D[RingSize];
+            for (int i = 0; i < RingSize; i++)
+            {
+                _ring[i] = _converter.CreateOutputTexture();
+            }
+        }
+        catch
+        {
+            DisposeNative();
+            throw;
+        }
+
+        LogOpened(filePath, settings.Codec, settings.OutputSize, settings.FramesPerSecond, settings.RateControl, settings.BitrateKbps);
+    }
+
+    public string FilePath { get; }
+
+    public VideoEncoderSettings Settings { get; }
+
+    /// <summary>Frames handed to the encoder.</summary>
+    public long FramesWritten { get; private set; }
+
+    /// <summary>
+    /// Converts <paramref name="source"/> and encodes it as frame <paramref name="frameIndex"/> of the constant-rate
+    /// output, so its presentation time is exactly <c>frameIndex / fps</c>.
+    /// </summary>
+    public void WriteFrame(ID3D11Texture2D source, Resolution sourceSize, long frameIndex)
+    {
+        ObjectDisposedException.ThrowIf(_finalized, this);
+        var target = _ring[_ringIndex];
+        _ringIndex = (_ringIndex + 1) % RingSize;
+        _converter.Convert(source, sourceSize, target);
+
+        using var buffer = MediaFactory.MFCreateDXGISurfaceBuffer(MediaGuids.ID3D11Texture2D, target, 0, false);
+        using (var buffer2D = buffer.QueryInterface<IMF2DBuffer>())
+        {
+            buffer.CurrentLength = buffer2D.ContiguousLength;
+        }
+
+        using var sample = MediaFactory.MFCreateSample();
+        sample.AddBuffer(buffer);
+        sample.SampleTime = frameIndex * TimeSpan.TicksPerSecond / Settings.FramesPerSecond;
+        sample.SampleDuration = _frameDuration;
+        _writer.WriteSample(_streamIndex, sample);
+        FramesWritten++;
+    }
+
+    /// <summary>Flushes the encoder and writes the MP4 index. The file is only playable after this succeeds.</summary>
+    public void Finish()
+    {
+        if (_finalized)
+        {
+            return;
+        }
+
+        _finalized = true;
+        _writer.Finalize();
+        LogFinished(FilePath, FramesWritten);
+    }
+
+    public void Dispose() => DisposeNative();
+
+    private static IMFMediaType CreateVideoType(VideoEncoderSettings settings, Guid subtype)
+    {
+        var type = MediaFactory.MFCreateMediaType();
+        type.Set(MediaTypeAttributeKeys.MajorType, MediaTypeGuids.Video);
+        type.Set(MediaTypeAttributeKeys.Subtype, subtype);
+        type.Set(MediaTypeAttributeKeys.FrameSize, MediaGuids.Pack(settings.OutputSize.Width, settings.OutputSize.Height));
+        type.Set(MediaTypeAttributeKeys.FrameRate, MediaGuids.Pack(settings.FramesPerSecond, 1));
+        type.Set(MediaTypeAttributeKeys.PixelAspectRatio, MediaGuids.Pack(1, 1));
+        type.Set(MediaTypeAttributeKeys.InterlaceMode, (uint)VideoInterlaceMode.Progressive);
+        return type;
+    }
+
+    private static IMFAttributes CreateEncodingParameters(VideoEncoderSettings settings)
+    {
+        var attributes = MediaFactory.MFCreateAttributes(5);
+        switch (settings.RateControl)
+        {
+            case RateControlMode.ConstantBitrate:
+                attributes.Set(MediaGuids.RateControlMode, MediaGuids.RateControlCbr);
+                attributes.Set(MediaGuids.MeanBitRate, (uint)settings.BitrateKbps * 1000u);
+                break;
+            case RateControlMode.VariableBitrate:
+                attributes.Set(MediaGuids.RateControlMode, MediaGuids.RateControlPeakConstrainedVbr);
+                attributes.Set(MediaGuids.MeanBitRate, (uint)settings.BitrateKbps * 1000u);
+                attributes.Set(MediaGuids.MaxBitRate, (uint)settings.BitrateKbps * 1500u);
+                break;
+            case RateControlMode.ConstantQuality:
+                attributes.Set(MediaGuids.RateControlMode, MediaGuids.RateControlQuality);
+                attributes.Set(MediaGuids.Quality, (uint)settings.QualityLevel);
+                break;
+            default:
+                throw new NotSupportedException($"{settings.RateControl} is not supported by Media Foundation encoders.");
+        }
+
+        attributes.Set(MediaGuids.GopSize, (uint)(settings.FramesPerSecond * settings.KeyframeIntervalSeconds));
+        attributes.Set(MediaGuids.QualityVsSpeed, 50u);
+        return attributes;
+    }
+
+    private void DisposeNative()
+    {
+        if (_ring is not null)
+        {
+            foreach (var texture in _ring)
+            {
+                texture?.Dispose();
+            }
+        }
+
+        _converter?.Dispose();
+        _writer?.Dispose();
+        _deviceManager?.Dispose();
+        _mfLease.Dispose();
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Encoding {Path}: {Codec} {Size} at {Fps} fps, {RateControl}, {BitrateKbps} kbps")]
+    private partial void LogOpened(string path, VideoCodec codec, Resolution size, int fps, RateControlMode rateControl, int bitrateKbps);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Finished {Path}: {Frames} frames")]
+    private partial void LogFinished(string path, long frames);
+}

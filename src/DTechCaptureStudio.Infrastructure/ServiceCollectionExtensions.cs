@@ -1,4 +1,5 @@
 using DTechCaptureStudio.Core.Abstractions;
+using DTechCaptureStudio.Core.Library;
 using DTechCaptureStudio.Core.Settings;
 using DTechCaptureStudio.Core.Storage;
 using DTechCaptureStudio.Infrastructure.Data;
@@ -22,6 +23,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDbConnectionFactory, SqliteConnectionFactory>();
         services.AddSingleton<IDatabaseMigrator, MigrationRunner>();
         services.AddSingleton<IStorageInfoService, StorageInfoService>();
+        services.AddSingleton<IRecordingRepository, RecordingRepository>();
         return services;
     }
 }

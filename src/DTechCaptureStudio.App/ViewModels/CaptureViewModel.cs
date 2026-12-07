@@ -7,6 +7,10 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DTechCaptureStudio.App.Capture;
+using DTechCaptureStudio.App.Services;
+using DTechCaptureStudio.Core.Settings;
+using DTechCaptureStudio.Encoding;
+using DTechCaptureStudio.Recording;
 using DTechCaptureStudio.Capture.Gpu;
 using DTechCaptureStudio.Capture.Sources;
 using DTechCaptureStudio.Core.Capture;
@@ -54,12 +58,19 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _statsTimer;
 
+    private readonly IRecordingService _recorder;
+    private readonly ISettingsService _settings;
+    private readonly IDialogService _dialogs;
+    private readonly DispatcherTimer _recordingTimer;
+    private CancellationTokenSource? _countdown;
     private ICaptureSource? _source;
     private Task? _pump;
+    private bool _encodersChecked;
 
     public CaptureViewModel(
         CaptureMode mode, IMonitorService monitors, IWindowEnumerationService windows, ICaptureSourceFactory factory,
-        GraphicsDevice graphics, IRegionSelector regionSelector, ILogger<CaptureViewModel> logger)
+        GraphicsDevice graphics, IRegionSelector regionSelector, IRecordingService recorder, ISettingsService settings,
+        IDialogService dialogs, ILogger<CaptureViewModel> logger)
     {
         Mode = mode;
         _monitors = monitors;
@@ -68,6 +79,10 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
         _graphics = graphics;
         _regionSelector = regionSelector;
         _logger = logger;
+        _recorder = recorder;
+        _settings = settings;
+        _dialogs = dialogs;
+        _recorder.Completed += OnRecordingCompleted;
         _dispatcher = Dispatcher.CurrentDispatcher;
         _statsTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) => UpdateStats(), _dispatcher);
         _statsTimer.Stop();
@@ -83,6 +98,15 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
         }
 
         SelectedBackend = Backends[0];
+
+        QualityPresets = RecordingQualityPresets.All.Where(p => p.RateControl != RateControlMode.Lossless).ToList();
+        SelectedQuality = RecordingQualityPresets.Find(settings.Current.Recording.QualityPresetId) is { RateControl: not RateControlMode.Lossless } q
+            ? q
+            : RecordingQualityPresets.HighQuality;
+        SelectedResolution = ResolutionPreset.Native;
+        SelectedFramesPerSecond = 30;
+        _recordingTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) => UpdateRecordingProgress(), _dispatcher);
+        _recordingTimer.Stop();
     }
 
     public CaptureMode Mode { get; }
@@ -118,16 +142,16 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
     public bool IsBorderToggleSupported { get; } = WindowsGraphicsCaptureSource.IsBorderToggleSupported;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartTestCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartTestCommand), nameof(RecordCommand))]
     public partial MonitorChoice? SelectedMonitor { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartTestCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartTestCommand), nameof(RecordCommand))]
     public partial CaptureWindowInfo? SelectedWindow { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RegionDescription))]
-    [NotifyCanExecuteChangedFor(nameof(StartTestCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartTestCommand), nameof(RecordCommand))]
     public partial ScreenRect? SelectedRegion { get; set; }
 
     [ObservableProperty]
@@ -140,7 +164,7 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
     public partial bool ShowCaptureBorder { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartTestCommand), nameof(StopTestCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartTestCommand), nameof(StopTestCommand), nameof(RecordCommand))]
     public partial bool IsTesting { get; set; }
 
     [ObservableProperty]
@@ -161,6 +185,12 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
 
     public override void OnNavigatedTo()
     {
+        if (_encodersChecked is false)
+        {
+            _encodersChecked = true;
+            DetectEncoders();
+        }
+
         RefreshMonitors();
         if (IsWindowMode)
         {
@@ -252,7 +282,7 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
         SelectedRegion = RegionMath.CenterPreset(size, monitor.Bounds);
     }
 
-    private bool CanStartTest() => !IsTesting && BuildTarget() is not null;
+    private bool CanStartTest() => !IsTesting && !IsBusyRecording && BuildTarget() is not null;
 
     [RelayCommand(CanExecute = nameof(CanStartTest))]
     private async Task StartTestAsync()
@@ -317,8 +347,232 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
         IsTesting = false;
     }
 
+
+    // ---- Recording -------------------------------------------------------------------------------------------
+
+    public IReadOnlyList<ResolutionPreset> Resolutions { get; } = ResolutionPreset.BuiltIn;
+
+    public IReadOnlyList<int> FrameRateChoices { get; } = FrameRates.Standard;
+
+    public IReadOnlyList<RecordingQualityPreset> QualityPresets { get; }
+
+    public ObservableCollection<VideoCodec> Codecs { get; } = [VideoCodec.H264];
+
+    [ObservableProperty]
+    public partial ResolutionPreset SelectedResolution { get; set; }
+
+    [ObservableProperty]
+    public partial int SelectedFramesPerSecond { get; set; }
+
+    [ObservableProperty]
+    public partial RecordingQualityPreset SelectedQuality { get; set; }
+
+    [ObservableProperty]
+    public partial VideoCodec SelectedCodec { get; set; }
+
+    [ObservableProperty]
+    public partial string EncoderDescription { get; set; } = "Checking video encoders…";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RecordCommand), nameof(StopRecordingCommand), nameof(StartTestCommand), nameof(CancelCountdownCommand))]
+    [NotifyPropertyChangedFor(nameof(IsBusyRecording))]
+    public partial bool IsCountingDown { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RecordCommand), nameof(StopRecordingCommand), nameof(PauseRecordingCommand), nameof(ResumeRecordingCommand), nameof(StartTestCommand))]
+    [NotifyPropertyChangedFor(nameof(IsBusyRecording))]
+    public partial bool IsRecording { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PauseRecordingCommand), nameof(ResumeRecordingCommand))]
+    public partial bool IsPaused { get; set; }
+
+    [ObservableProperty]
+    public partial string RecordingTime { get; set; } = "00:00:00";
+
+    [ObservableProperty]
+    public partial string RecordingDetails { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ShowLastRecordingCommand))]
+    public partial string? LastRecordingPath { get; set; }
+
+    public bool IsBusyRecording => IsRecording || IsCountingDown;
+
+    private bool CanRecord() => !IsTesting && !IsBusyRecording && _recorder.Current is null && BuildTarget() is not null;
+
+    [RelayCommand(CanExecute = nameof(CanRecord))]
+    private async Task RecordAsync()
+    {
+        var target = BuildTarget();
+        if (target is null)
+        {
+            return;
+        }
+
+        HasError = false;
+        int seconds = _settings.Current.Recording.CountdownSeconds;
+        if (seconds > 0)
+        {
+            _countdown = new CancellationTokenSource();
+            IsCountingDown = true;
+            try
+            {
+                for (int i = seconds; i > 0; i--)
+                {
+                    Status = $"Recording starts in {i}…";
+                    await Task.Delay(TimeSpan.FromSeconds(1), _countdown.Token).ConfigureAwait(true);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                Status = "Recording cancelled.";
+                return;
+            }
+            finally
+            {
+                IsCountingDown = false;
+                _countdown.Dispose();
+                _countdown = null;
+            }
+        }
+
+        var request = new RecordingRequest(
+            target,
+            new CaptureOptions(SelectedBackend?.Backend ?? CaptureBackend.Automatic, CaptureCursor, ShowCaptureBorder),
+            SelectedResolution, SelectedFramesPerSecond, SelectedQuality, SelectedCodec);
+        try
+        {
+            Status = "Starting recording…";
+            var session = await _recorder.StartAsync(request).ConfigureAwait(true);
+            IsRecording = true;
+            IsPaused = false;
+            Status = $"Recording to {Path.GetFileName(session.FilePath)}";
+            _recordingTimer.Start();
+            UpdateRecordingProgress();
+        }
+        catch (Exception ex) when (ex is NotSupportedException or ArgumentException or InvalidOperationException or IOException
+                                   or UnauthorizedAccessException or System.Runtime.InteropServices.COMException
+                                   or SharpGen.Runtime.SharpGenException or System.ComponentModel.Win32Exception)
+        {
+            ShowError("Recording could not start.", ex);
+        }
+    }
+
+    private bool CanCancelCountdown() => IsCountingDown;
+
+    [RelayCommand(CanExecute = nameof(CanCancelCountdown))]
+    private void CancelCountdown() => _countdown?.Cancel();
+
+    private bool CanStopRecording() => IsRecording;
+
+    [RelayCommand(CanExecute = nameof(CanStopRecording))]
+    private async Task StopRecordingAsync()
+    {
+        if (_recorder.Current is { } session)
+        {
+            Status = "Finishing the video file…";
+            await session.StopAsync().ConfigureAwait(true);
+        }
+    }
+
+    private bool CanPause() => IsRecording && !IsPaused;
+
+    [RelayCommand(CanExecute = nameof(CanPause))]
+    private void PauseRecording()
+    {
+        _recorder.Current?.Pause();
+        IsPaused = true;
+        Status = "Paused. Nothing is recorded until you resume.";
+    }
+
+    private bool CanResume() => IsRecording && IsPaused;
+
+    [RelayCommand(CanExecute = nameof(CanResume))]
+    private void ResumeRecording()
+    {
+        _recorder.Current?.Resume();
+        IsPaused = false;
+        Status = "Recording resumed.";
+    }
+
+    private bool CanShowLastRecording() => LastRecordingPath is not null && File.Exists(LastRecordingPath);
+
+    [RelayCommand(CanExecute = nameof(CanShowLastRecording))]
+    private void ShowLastRecording() => _dialogs.ShowInFolder(LastRecordingPath!);
+
+    private void UpdateRecordingProgress()
+    {
+        if (_recorder.Current is not { } session)
+        {
+            return;
+        }
+
+        var p = session.GetProgress();
+        RecordingTime = p.Duration.ToString(@"hh\:mm\:ss", System.Globalization.CultureInfo.InvariantCulture);
+        var settings = session.Settings;
+        RecordingDetails = string.Create(System.Globalization.CultureInfo.CurrentCulture,
+            $"{settings?.OutputSize} · {settings?.FramesPerSecond} fps · {settings?.Codec} · {p.FileSizeBytes / (1024.0 * 1024.0):0.0} MB · {p.FramesMissed:N0} late frames");
+    }
+
+    private void OnRecordingCompleted(object? sender, RecordingResult result) => _dispatcher.InvokeAsync(() =>
+    {
+        _recordingTimer.Stop();
+        IsRecording = false;
+        IsPaused = false;
+        LastRecordingPath = result.Entry.FilePath;
+        string size = (result.Entry.SizeBytes / (1024.0 * 1024.0)).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture);
+        string summary = $"{result.Entry.Duration:hh\\:mm\\:ss}, {size} MB";
+        switch (result.Reason)
+        {
+            case RecordingStopReason.UserStopped:
+                HasError = false;
+                Status = $"Saved {Path.GetFileName(result.Entry.FilePath)} ({summary}).";
+                break;
+            case RecordingStopReason.TargetClosed:
+                HasError = false;
+                Status = $"The captured window or display closed. Saved what was recorded ({summary}).";
+                break;
+            case RecordingStopReason.LowDiskSpace:
+                HasError = true;
+                Status = $"Stopped because the drive is almost full. Saved what was recorded ({summary}).";
+                break;
+            default:
+                ShowError($"Recording stopped because of an error after {summary}.", result.Error ?? new InvalidOperationException("Unknown error."));
+                break;
+        }
+    });
+
+    private void DetectEncoders()
+    {
+        try
+        {
+            var h264 = EncoderCatalog.Find(VideoCodec.H264);
+            var hevc = EncoderCatalog.Find(VideoCodec.Hevc);
+            if (hevc.Any(e => e.IsHardware) && !Codecs.Contains(VideoCodec.Hevc))
+            {
+                Codecs.Add(VideoCodec.Hevc);
+            }
+
+            var best = h264.FirstOrDefault(e => e.IsHardware);
+            EncoderDescription = best is not null
+                ? $"Hardware encoder: {best.Name}" + (hevc.Any(e => e.IsHardware) ? ". HEVC available." : ".")
+                : "No hardware encoder found; Windows' software encoder will be used, which uses more CPU.";
+        }
+        catch (SharpGen.Runtime.SharpGenException ex)
+        {
+            EncoderDescription = "Could not check video encoders; recording will try the default encoder.";
+            LogEncoderCheckFailed(ex);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Encoder detection failed")]
+    private partial void LogEncoderCheckFailed(Exception exception);
+
     public void Dispose()
     {
+        _recorder.Completed -= OnRecordingCompleted;
+        _recordingTimer.Stop();
         _statsTimer.Stop();
         _ = StopTestAsync();
     }

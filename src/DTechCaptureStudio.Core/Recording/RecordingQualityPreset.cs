@@ -26,7 +26,8 @@ public sealed record RecordingQualityPreset(
     string Description,
     RateControlMode RateControl,
     int BaseBitrateKbps,
-    int KeyframeIntervalSeconds)
+    int KeyframeIntervalSeconds,
+    int QualityLevel = 0)
 {
     private const double ReferencePixelRate = 1920d * 1080d * 30d;
 
@@ -86,13 +87,13 @@ public static class RecordingQualityPresets
         "high", "High Quality", "Sharp text and smooth motion. Recommended for most tutorials.", RateControlMode.VariableBitrate, 10_000, 2);
 
     public static readonly RecordingQualityPreset VeryHighQuality = new(
-        "very-high", "Very High Quality", "For fast motion and fine detail.", RateControlMode.ConstantQuality, 16_000, 2);
+        "very-high", "Very High Quality", "For fast motion and fine detail.", RateControlMode.ConstantQuality, 16_000, 2, QualityLevel: 75);
 
     public static readonly RecordingQualityPreset Professional = new(
-        "professional", "Professional", "Editing-grade quality with large files.", RateControlMode.ConstantQuality, 30_000, 1);
+        "professional", "Professional", "Editing-grade quality with large files.", RateControlMode.ConstantQuality, 30_000, 1, QualityLevel: 90);
 
     public static readonly RecordingQualityPreset Lossless = new(
-        "lossless", "Lossless", "No quality loss. Very large files; needs a fast drive.", RateControlMode.Lossless, 0, 1);
+        "lossless", "Lossless", "No quality loss. Very large files; needs a fast drive. Requires the FFmpeg encoder, which is not installed yet.", RateControlMode.Lossless, 0, 1);
 
     /// <summary>All presets in display order.</summary>
     public static IReadOnlyList<RecordingQualityPreset> All { get; } = [Standard, HighQuality, VeryHighQuality, Professional, Lossless];

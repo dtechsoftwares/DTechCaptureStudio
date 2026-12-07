@@ -23,6 +23,7 @@
     <ProjectReference Include="..\DTechCaptureStudio.Core\DTechCaptureStudio.Core.csproj" />
     <ProjectReference Include="..\DTechCaptureStudio.Infrastructure\DTechCaptureStudio.Infrastructure.csproj" />
     <ProjectReference Include="..\DTechCaptureStudio.Capture\DTechCaptureStudio.Capture.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Recording\DTechCaptureStudio.Recording.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
