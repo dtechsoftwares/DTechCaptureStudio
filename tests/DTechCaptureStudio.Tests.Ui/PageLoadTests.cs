@@ -57,6 +57,14 @@ public class PageLoadTests
                 {
                     app.Resources.MergedDictionaries[0] = new ResourceDictionary { Source = new Uri($"pack://application:,,,/DTechCaptureStudio;component/Themes/Colors.{theme}.xaml") };
                     ApplicationThemeManager.Apply(theme == "Light" ? ApplicationTheme.Light : ApplicationTheme.Dark, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
+                    if (!string.IsNullOrWhiteSpace(snapshots))
+                    {
+                        var lines = app.Resources.MergedDictionaries.Select((d, i) => $"{i}: {d.Source}").ToList();
+                        lines.Add($"WindowBackgroundBrush = {app.Resources["WindowBackgroundBrush"]}");
+                        lines.Add($"CardBackgroundBrush = {app.Resources["CardBackgroundBrush"]}");
+                        lines.Add($"TextPrimaryBrush = {app.Resources["TextPrimaryBrush"]}");
+                        File.WriteAllLines(Path.Combine(snapshots, $"resources.{theme}.txt"), lines);
+                    }
                     foreach (var type in pages)
                     {
                         try
@@ -110,15 +118,15 @@ public class PageLoadTests
     {
         int width = Math.Max(1, (int)Math.Ceiling(page.ActualWidth));
         int height = Math.Max(1, (int)Math.Ceiling(page.ActualHeight));
-        var visual = new DrawingVisual();
-        using (var dc = visual.RenderOpen())
+        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        var background = new DrawingVisual();
+        using (var dc = background.RenderOpen())
         {
             dc.DrawRectangle((Brush)Application.Current.Resources["WindowBackgroundBrush"], null, new Rect(0, 0, width, height));
-            dc.DrawRectangle(new VisualBrush(page), null, new Rect(0, 0, width, height));
         }
 
-        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(visual);
+        bitmap.Render(background);
+        bitmap.Render(page);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var file = File.Create(path);

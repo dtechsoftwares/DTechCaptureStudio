@@ -46,6 +46,7 @@ jobs:
         run: |
           $dir = Join-Path $env:RUNNER_TEMP 'ui-snapshots'
           if (-not (Test-Path $dir)) { exit 0 }
+          Get-ChildItem $dir -Filter *.txt | ForEach-Object { Write-Output "== $($_.Name)"; Get-Content $_.FullName }
           Get-ChildItem $dir -Filter *.png | ForEach-Object {
             $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
             Write-Output "SNAPSHOT-BEGIN $($_.Name)"
