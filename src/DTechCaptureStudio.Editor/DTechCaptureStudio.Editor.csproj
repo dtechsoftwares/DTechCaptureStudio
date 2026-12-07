@@ -2,7 +2,8 @@
   <PropertyGroup>
     <TargetFramework>$(DTechWindowsTfm)</TargetFramework>
     <RootNamespace>DTechCaptureStudio.Editor</RootNamespace>
-    <Description>Trimming, timeline and export. Implemented in Phase 7.</Description>
+    <Description>Trimming, timeline and export.</Description>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\DTechCaptureStudio.Core\DTechCaptureStudio.Core.csproj" />

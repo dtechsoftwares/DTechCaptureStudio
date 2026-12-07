@@ -84,6 +84,18 @@ public sealed partial class LibraryService(
         return (added, skipped);
     }
 
+    /// <summary>Adds one video file (for example an export) to the library, reading its details from the file.</summary>
+    public async Task<RecordingEntry> AddFileAsync(string file, CancellationToken cancellationToken = default)
+    {
+        var info = await Task.Run(() => VideoFileReader.Probe(file), cancellationToken).ConfigureAwait(false);
+        var fileInfo = new FileInfo(file);
+        return await repository.AddOrUpdateAsync(new RecordingEntry(
+            0, fileInfo.FullName, Path.GetFileNameWithoutExtension(file), DateTimeOffset.UtcNow,
+            info.Duration, info.Width, info.Height, info.FramesPerSecond > 0 ? info.FramesPerSecond : 30,
+            fileInfo.Extension.TrimStart('.').ToUpperInvariant(), info.VideoCodec, info.AudioCodec, fileInfo.Length, null,
+            RecordingStatus.Completed), cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Returns the entry's thumbnail, creating it from a frame about a tenth of the way in if needed. Returns
     /// null when the video cannot be decoded; the reason is logged.

@@ -127,8 +127,26 @@ Known gaps, carried to later phases:
 | Recorded MP4s are checked to be readable by Windows (duration, size, codec, audio, a decoded frame) | Done | Hardware test |
 
 Known gaps, carried to later phases:
-- Export and "Open in editor" arrive with the editor in Phase 7.
 - HEVC playback needs Microsoft's HEVC Video Extensions, as for any Windows app.
+
+## Phase 7: Video editor
+
+| Feature | Status | Tested on |
+| --- | --- | --- |
+| Open any video Windows can read, or "Edit or export" from the library | Done | Needs first run on Windows |
+| Preview with play/pause, seek, frame steps (←/→), in and out points (I/O) | Done | Needs first run on Windows |
+| Keep selection (trim) and cut selection (remove a middle part), any number of times; undo all | Done | Unit tests (timeline) |
+| Timeline bar shows the kept parts | Done | Needs first run on Windows |
+| Crop in source pixels, resize by preset keeping aspect ratio, frame-rate change | Done | Unit tests (plan, sizing); hardware test |
+| Volume 0 to 200% or remove sound | Done | Hardware test |
+| Export presets: same as recording, web 1080p, small 720p, 4K HEVC | Done | Unit tests (sizing) |
+| Real progress, cancel at any time; partial files are removed; original never changed | Done | Hardware test (cancel) |
+| Fast export without re-encoding when only time is cut (cuts move to the nearest key frame) | Done | Hardware test |
+| Exports are added to the library | Done | Needs first run on Windows |
+
+Known gaps:
+- Re-encoding runs at decode speed on the CPU path for cropping; very long 4K edits will take a while.
+- No transitions, text overlays or multi-file timelines; the spec asks for trimming and export only.
 
 ## Later phases
 
@@ -140,7 +158,7 @@ They show no controls until the engine behind them exists.
 - [x] Phase 4: Audio (see above)
 - [x] Phase 5: Advanced recording features (see above)
 - [x] Phase 6: Recording library (see above)
-- [ ] Phase 7: Video editor
+- [x] Phase 7: Video editor (see above)
 - [ ] Phase 8: GitHub updater
 - [ ] Phase 9: Security and optimization
 - [ ] Phase 10: Packaging and release
