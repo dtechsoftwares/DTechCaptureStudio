@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(DTechWindowsTfm)</TargetFramework>
+    <RootNamespace>DTechCaptureStudio.Audio</RootNamespace>
+    <Description>WASAPI microphone and system audio capture and mixing. Implemented in Phase 4.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DTechCaptureStudio.Core\DTechCaptureStudio.Core.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Media.Abstractions\DTechCaptureStudio.Media.Abstractions.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Platform.Windows\DTechCaptureStudio.Platform.Windows.csproj" />
+  </ItemGroup>
+</Project>

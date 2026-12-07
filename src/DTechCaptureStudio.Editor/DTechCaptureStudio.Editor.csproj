@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(DTechWindowsTfm)</TargetFramework>
+    <RootNamespace>DTechCaptureStudio.Editor</RootNamespace>
+    <Description>Trimming, timeline and export. Implemented in Phase 7.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DTechCaptureStudio.Core\DTechCaptureStudio.Core.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Media.Abstractions\DTechCaptureStudio.Media.Abstractions.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Encoding\DTechCaptureStudio.Encoding.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Infrastructure\DTechCaptureStudio.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

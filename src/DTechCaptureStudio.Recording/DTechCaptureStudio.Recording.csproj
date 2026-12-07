@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(DTechWindowsTfm)</TargetFramework>
+    <RootNamespace>DTechCaptureStudio.Recording</RootNamespace>
+    <Description>Recording session orchestration, pause/resume and recovery. Implemented in Phase 3.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DTechCaptureStudio.Core\DTechCaptureStudio.Core.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Media.Abstractions\DTechCaptureStudio.Media.Abstractions.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Capture\DTechCaptureStudio.Capture.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Audio\DTechCaptureStudio.Audio.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Encoding\DTechCaptureStudio.Encoding.csproj" />
+    <ProjectReference Include="..\DTechCaptureStudio.Infrastructure\DTechCaptureStudio.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

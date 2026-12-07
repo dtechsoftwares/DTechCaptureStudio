@@ -1,0 +1,55 @@
+<UserControl x:Class="DTechCaptureStudio.App.Views.AboutView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:DTechCaptureStudio.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:AboutViewModel}">
+  <StackPanel>
+    <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+      <Image Source="/DTechCaptureStudio;component/Assets/logo.png" Width="64" Height="64" RenderOptions.BitmapScalingMode="HighQuality" />
+      <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+        <TextBlock Style="{StaticResource PageTitleText}" Text="{Binding AppInfo.ProductName}" />
+        <TextBlock Style="{StaticResource CaptionText}">
+          <Run Text="Version" /> <Run Text="{Binding AppInfo.Version, Mode=OneWay}" />
+          <Run Text="·" /> <Run Text="{Binding AppInfo.Publisher, Mode=OneWay}" />
+        </TextBlock>
+      </StackPanel>
+    </StackPanel>
+
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="System" />
+        <TextBlock Style="{StaticResource BodyText}" Text="{Binding AppInfo.OperatingSystem}" />
+        <TextBlock Style="{StaticResource BodyText}">
+          <Run Text="{Binding AppInfo.Runtime, Mode=OneWay}" /> <Run Text="·" /> <Run Text="{Binding AppInfo.Architecture, Mode=OneWay}" />
+        </TextBlock>
+        <TextBlock Style="{StaticResource CaptionText}" Margin="0,10,0,0" Text="{Binding DataFolder, StringFormat='Settings, database and logs: {0}'}"
+                   TextTrimming="CharacterEllipsis" />
+        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+          <Button Style="{StaticResource SecondaryButton}" Content="Open data folder" Command="{Binding OpenDataFolderCommand}" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Open logs" Margin="8,0,0,0" Command="{Binding OpenLogsFolderCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Privacy" />
+        <TextBlock Style="{StaticResource BodyText}"
+                   Text="Recordings, screenshots and settings stay on this computer. DTECH CAPTURE STUDIO never uploads recordings. The only network connection it will make is the optional update check against DTech's GitHub releases, which arrives in Phase 8 and can be turned off in Settings." />
+      </StackPanel>
+    </Border>
+
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Open-source components" />
+        <TextBox Text="{Binding ThirdPartyNotices, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="280"
+                 VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" AutomationProperties.Name="Third-party notices" />
+      </StackPanel>
+    </Border>
+
+    <TextBlock Style="{StaticResource CaptionText}" Text="© 2026 DTech Softwares. All rights reserved." />
+  </StackPanel>
+</UserControl>

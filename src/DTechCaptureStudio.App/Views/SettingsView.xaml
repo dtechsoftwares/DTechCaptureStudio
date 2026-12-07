@@ -1,0 +1,99 @@
+<UserControl x:Class="DTechCaptureStudio.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:DTechCaptureStudio.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}">
+  <StackPanel>
+    <TextBlock Style="{StaticResource PageTitleText}" Text="Settings" />
+    <TextBlock Style="{StaticResource PageSubtitleText}"
+               Text="Audio, video, shortcut and encoder settings are added with the phases that build those engines." />
+
+    <!-- General -->
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="General" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Theme" />
+        <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" HorizontalAlignment="Left" Margin="0,0,0,14"
+                  AutomationProperties.Name="Theme" />
+        <CheckBox Content="Keep running in the system tray when the window is closed" IsChecked="{Binding MinimizeToTray}" />
+        <CheckBox Content="Start minimized to the system tray" IsChecked="{Binding StartMinimized}" />
+      </StackPanel>
+    </Border>
+
+    <!-- Storage -->
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Storage" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Recordings folder" />
+        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding RecordingsFolderDisplay}" TextTrimming="CharacterEllipsis" />
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,16">
+          <Button Style="{StaticResource SecondaryButton}" Content="Change…" Command="{Binding BrowseRecordingsFolderCommand}" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Use default" Margin="8,0,0,0" Command="{Binding ResetRecordingsFolderCommand}" />
+        </StackPanel>
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Screenshots folder" />
+        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding ScreenshotsFolderDisplay}" TextTrimming="CharacterEllipsis" />
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <Button Style="{StaticResource SecondaryButton}" Content="Change…" Command="{Binding BrowseScreenshotsFolderCommand}" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Use default" Margin="8,0,0,0" Command="{Binding ResetScreenshotsFolderCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Recording -->
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Recording defaults" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Quality preset" />
+        <ComboBox ItemsSource="{Binding QualityPresets}" SelectedItem="{Binding QualityPreset}" DisplayMemberPath="DisplayName"
+                  HorizontalAlignment="Left" Margin="0,0,0,14" AutomationProperties.Name="Quality preset" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Countdown before recording (seconds)" />
+        <ComboBox ItemsSource="{Binding CountdownChoices}" SelectedItem="{Binding CountdownSeconds}" HorizontalAlignment="Left"
+                  Margin="0,0,0,14" AutomationProperties.Name="Countdown seconds" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Automatic file name" />
+        <TextBox Text="{Binding FileNamePattern, UpdateSourceTrigger=PropertyChanged}" MaxWidth="480" HorizontalAlignment="Stretch"
+                 AutomationProperties.Name="File name pattern" />
+        <TextBlock Style="{StaticResource CaptionText}" Margin="0,6,0,0">
+          <Run Text="Example:" /> <Run Text="{Binding FileNamePreview, Mode=OneWay}" />
+        </TextBlock>
+        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding FileNamePatternError}" Foreground="{DynamicResource ErrorBrush}" Margin="0,4,0,0" />
+        <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0"
+                   Text="Tokens: {date} {time} {mode} {width} {height} {fps}" />
+      </StackPanel>
+    </Border>
+
+    <!-- Updates -->
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Updates" />
+        <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,10">
+          <Run Text="Installed version:" /> <Run Text="{Binding AppInfo.Version, Mode=OneWay}" FontWeight="SemiBold" />
+        </TextBlock>
+        <CheckBox Content="Check for updates automatically" IsChecked="{Binding CheckForUpdatesAutomatically}" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Update channel" />
+        <ComboBox ItemsSource="{Binding Channels}" SelectedItem="{Binding Channel}" HorizontalAlignment="Left"
+                  AutomationProperties.Name="Update channel" />
+        <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0"
+                   Text="These preferences are stored now. The updater that uses them ships in Phase 8." />
+      </StackPanel>
+    </Border>
+
+    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+      <Button Style="{StaticResource PrimaryButton}" Content="Save settings" Command="{Binding SaveCommand}" />
+      <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Margin="14,0,0,0" FontSize="13">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsStatusError}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
+    </StackPanel>
+  </StackPanel>
+</UserControl>
