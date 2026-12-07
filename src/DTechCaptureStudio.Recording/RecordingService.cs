@@ -62,7 +62,7 @@ public sealed partial class RecordingService(
             var session = new RecordingSession(
                 source, graphics, clock,
                 captureSize => Plan(request, captureSize, folder, current.Recording.FileNamePattern),
-                loggerFactory.CreateLogger<RecordingSession>());
+                loggerFactory, request.Audio);
             try
             {
                 await session.StartAsync(cancellationToken).ConfigureAwait(false);
@@ -128,7 +128,7 @@ public sealed partial class RecordingService(
         var entry = new RecordingEntry(
             0, session.FilePath, Path.GetFileNameWithoutExtension(session.FilePath), session.StartedAt,
             progress.Duration, encoder.OutputSize.Width, encoder.OutputSize.Height, encoder.FramesPerSecond,
-            "mp4", encoder.Codec.ToString(), null, progress.FileSizeBytes, null, status);
+            "mp4", encoder.Codec.ToString(), session.HasAudio ? "AAC" : null, progress.FileSizeBytes, null, status);
         var error = session.Error;
 
         try

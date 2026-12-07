@@ -75,6 +75,67 @@
       </StackPanel>
     </Border>
 
+    <!-- Audio -->
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource SectionTitleText}" Text="Audio" />
+        <Grid IsEnabled="{Binding IsBusyRecording, Converter={StaticResource InverseBool}}" Margin="0,0,0,8">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" MaxWidth="380" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <CheckBox Content="System sound" IsChecked="{Binding RecordSystemAudio}" VerticalAlignment="Center" MinWidth="140" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutputDevice}" Margin="8,4"
+                    IsEnabled="{Binding RecordSystemAudio}" AutomationProperties.Name="System sound device" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <Slider Minimum="0" Maximum="200" Width="140" Value="{Binding SystemVolumePercent}" IsEnabled="{Binding RecordSystemAudio}"
+                    AutomationProperties.Name="System sound volume" />
+            <TextBlock Style="{StaticResource CaptionText}" Margin="8,0,0,0" Width="44"
+                       Text="{Binding SystemVolumePercent, StringFormat={}{0:0}%}" />
+          </StackPanel>
+          <CheckBox Grid.Row="1" Content="Microphone" IsChecked="{Binding RecordMicrophone}" VerticalAlignment="Center" />
+          <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInputDevice}" Margin="8,4"
+                    IsEnabled="{Binding RecordMicrophone}" AutomationProperties.Name="Microphone device" />
+          <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <Slider Minimum="0" Maximum="200" Width="140" Value="{Binding MicrophoneVolumePercent}" IsEnabled="{Binding RecordMicrophone}"
+                    AutomationProperties.Name="Microphone volume" />
+            <TextBlock Style="{StaticResource CaptionText}" Margin="8,0,0,0" Width="44"
+                       Text="{Binding MicrophoneVolumePercent, StringFormat={}{0:0}%}" />
+          </StackPanel>
+        </Grid>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+          <Button Style="{StaticResource SecondaryButton}" Content="Refresh devices" Command="{Binding RefreshAudioDevicesCommand}" />
+          <TextBlock Style="{StaticResource CaptionText}" Text="{Binding AudioStatus}" Margin="12,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding AudioLevels}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Grid Margin="0,4">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="300" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=OneWay}" Height="8" Margin="8,0"
+                             Foreground="{DynamicResource SuccessBrush}" Background="{DynamicResource ProgressTrackBrush}" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                  <CheckBox Content="Mute" IsChecked="{Binding IsMuted}" />
+                  <TextBlock Text="Device disconnected" Foreground="{DynamicResource WarningBrush}" Margin="8,0,0,0"
+                             Visibility="{Binding HasFailed, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
     <!-- Output and recording -->
     <Border Style="{StaticResource Card}">
       <StackPanel>
@@ -102,7 +163,7 @@
         </WrapPanel>
         <TextBlock Style="{StaticResource CaptionText}" Text="{Binding EncoderDescription}" Margin="0,0,0,4" />
         <TextBlock Style="{StaticResource CaptionText}" Margin="0,0,0,12"
-                   Text="Videos are never upscaled: a smaller capture keeps its own size. Audio recording arrives in the next phase." />
+                   Text="Videos are never upscaled: a smaller capture keeps its own size." />
         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
           <Button Content="● Record" Command="{Binding RecordCommand}" Background="{DynamicResource RecordBrush}"
                   Style="{StaticResource PrimaryButton}" AutomationProperties.Name="Start recording" />

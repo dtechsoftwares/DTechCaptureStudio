@@ -74,6 +74,24 @@ Known gaps, carried to later phases:
 - If the app or PC crashes mid-recording, the MP4 is not finalized and will not play. Crash-safe (fragmented) MP4 is planned for Phase 9.
 - Global hotkeys and a floating recording toolbar arrive in Phase 5.
 
+## Phase 4: Audio
+
+| Feature | Status | Tested on |
+| --- | --- | --- |
+| System sound (WASAPI loopback) from the default or a chosen output device | Done | Needs hardware test run |
+| Microphone from the default or a chosen input device | Done | Needs first run with a mic |
+| Device lists with the Windows default marked; refresh | Done | Needs first run on Windows |
+| Any device format (float, 16/24/32-bit, mono to multichannel) converted to 48 kHz stereo | Done | Unit tests (conversion); needs hardware run |
+| Mixer paced on the media clock; silence when loopback has nothing to play; drift trimming | Done | Unit tests (clock, ring buffer) |
+| Per-source volume (0 to 200%), live mute and level meters while recording | Done | Needs first run on Windows |
+| AAC track (96 to 192 kbps) in the MP4, aligned with video and pause | Done | Needs hardware test run |
+| Unplugged device keeps the recording going with silence and shows a warning | Done | Needs first run on Windows |
+| Audio choices remembered in settings | Done | Unit tests (settings) |
+
+Known gaps, carried to later phases:
+- Audio/video sync is designed to stay within one video frame but has not been measured on hardware yet.
+- Noise suppression, echo cancellation and per-application audio capture are not included.
+
 ## Later phases
 
 Pages for recording, webcam, screenshots, library and editor state which phase delivers them.
@@ -81,7 +99,7 @@ They show no controls until the engine behind them exists.
 
 - [x] Phase 2: Capture engine (see above)
 - [x] Phase 3: Recording and encoding (see above)
-- [ ] Phase 4: Audio
+- [x] Phase 4: Audio (see above)
 - [ ] Phase 5: Advanced recording features
 - [ ] Phase 6: Recording library
 - [ ] Phase 7: Video editor

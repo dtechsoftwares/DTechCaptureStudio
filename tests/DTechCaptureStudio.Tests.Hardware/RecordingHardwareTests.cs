@@ -1,5 +1,6 @@
 using DTechCaptureStudio.Capture;
 using DTechCaptureStudio.Capture.Discovery;
+using DTechCaptureStudio.Core.Audio;
 using DTechCaptureStudio.Core.Capture;
 using DTechCaptureStudio.Core.Recording;
 using DTechCaptureStudio.Encoding;
@@ -17,10 +18,11 @@ public sealed class RecordingHardwareTests : IDisposable
     private readonly string _folder = Directory.CreateTempSubdirectory("dtech-rec-").FullName;
 
     [Theory]
-    [InlineData(VideoCodec.H264, 30)]
-    [InlineData(VideoCodec.H264, 60)]
-    [InlineData(VideoCodec.Hevc, 30)]
-    public async Task Three_second_recording_produces_a_finalized_mp4(VideoCodec codec, int fps)
+    [InlineData(VideoCodec.H264, 30, false)]
+    [InlineData(VideoCodec.H264, 60, false)]
+    [InlineData(VideoCodec.Hevc, 30, false)]
+    [InlineData(VideoCodec.H264, 30, true)]
+    public async Task Three_second_recording_produces_a_finalized_mp4(VideoCodec codec, int fps, bool withSystemAudio)
     {
         Assert.SkipUnless(Environment.GetEnvironmentVariable("DTECH_HARDWARE_TESTS") == "1", "Set DTECH_HARDWARE_TESTS=1.");
         Assert.SkipWhen(codec == VideoCodec.Hevc && !EncoderCatalog.HasHardwareEncoder(VideoCodec.Hevc), "No HEVC encoder on this PC.");
@@ -28,13 +30,14 @@ public sealed class RecordingHardwareTests : IDisposable
         var monitor = new MonitorService().GetMonitors().First(m => m.IsPrimary);
         var factory = new CaptureSourceFactory(_graphics, new PerformanceCounterClock(), NullLoggerFactory.Instance);
         var source = factory.Create(new MonitorCaptureTarget(monitor), new CaptureOptions());
-        string path = Path.Combine(_folder, $"test-{codec}-{fps}.mp4");
+        string path = Path.Combine(_folder, $"test-{codec}-{fps}-{withSystemAudio}.mp4");
         await using var session = new RecordingSession(
             source, _graphics, new PerformanceCounterClock(),
             size => new RecordingPlan(
                 VideoEncoderSettings.FromPreset(RecordingQualityPresets.HighQuality, ResolutionPreset.FullHd1080.Resolve(size).MakeEven(), fps, codec),
                 path),
-            NullLogger<RecordingSession>.Instance);
+            NullLoggerFactory.Instance,
+            withSystemAudio ? new AudioRequest([new AudioSourceRequest(AudioDeviceKind.Output, null, 1.0)], 192) : null);
 
         await session.StartAsync(TestContext.Current.CancellationToken);
         await Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
@@ -46,6 +49,7 @@ public sealed class RecordingHardwareTests : IDisposable
         Assert.True(new FileInfo(path).Length > 10_000);
         Assert.InRange(progress.Duration.TotalSeconds, 2.5, 3.5);
         Assert.InRange(progress.FramesWritten, fps * 2.5, fps * 3.5);
+        Assert.Equal(withSystemAudio, session.HasAudio);
     }
 
     public void Dispose()

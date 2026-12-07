@@ -78,3 +78,35 @@ public class AppSettingsTests
         Assert.Equal(0, s.Normalize().Recording.CountdownSeconds);
     }
 }
+
+public class AudioSettingsTests
+{
+    [Fact]
+    public void Normalize_repairs_audio_values()
+    {
+        var settings = new DTechCaptureStudio.Core.Settings.AppSettings
+        {
+            Audio = new DTechCaptureStudio.Core.Settings.AudioSettings
+            {
+                SystemVolume = 7,
+                MicrophoneVolume = double.NaN,
+                BitrateKbps = 999,
+                SystemDeviceId = "  ",
+            },
+        }.Normalize();
+
+        Assert.Equal(2.0, settings.Audio.SystemVolume);
+        Assert.Equal(1.0, settings.Audio.MicrophoneVolume);
+        Assert.Equal(192, settings.Audio.BitrateKbps);
+        Assert.Null(settings.Audio.SystemDeviceId);
+    }
+
+    [Fact]
+    public void Missing_audio_section_gets_defaults()
+    {
+        var settings = (new DTechCaptureStudio.Core.Settings.AppSettings() with { Audio = null! }).Normalize();
+
+        Assert.True(settings.Audio.RecordSystemAudio);
+        Assert.False(settings.Audio.RecordMicrophone);
+    }
+}

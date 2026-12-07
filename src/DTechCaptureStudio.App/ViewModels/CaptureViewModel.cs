@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DTechCaptureStudio.App.Capture;
 using DTechCaptureStudio.App.Services;
+using DTechCaptureStudio.Core.Audio;
 using DTechCaptureStudio.Core.Settings;
 using DTechCaptureStudio.Encoding;
 using DTechCaptureStudio.Recording;
@@ -61,6 +62,7 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
     private readonly IRecordingService _recorder;
     private readonly ISettingsService _settings;
     private readonly IDialogService _dialogs;
+    private readonly IAudioDeviceService _audioDevices;
     private readonly DispatcherTimer _recordingTimer;
     private CancellationTokenSource? _countdown;
     private ICaptureSource? _source;
@@ -70,7 +72,7 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
     public CaptureViewModel(
         CaptureMode mode, IMonitorService monitors, IWindowEnumerationService windows, ICaptureSourceFactory factory,
         GraphicsDevice graphics, IRegionSelector regionSelector, IRecordingService recorder, ISettingsService settings,
-        IDialogService dialogs, ILogger<CaptureViewModel> logger)
+        IDialogService dialogs, IAudioDeviceService audioDevices, ILogger<CaptureViewModel> logger)
     {
         Mode = mode;
         _monitors = monitors;
@@ -82,6 +84,12 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
         _recorder = recorder;
         _settings = settings;
         _dialogs = dialogs;
+        _audioDevices = audioDevices;
+        var audio = settings.Current.Audio;
+        RecordSystemAudio = audio.RecordSystemAudio;
+        RecordMicrophone = audio.RecordMicrophone;
+        SystemVolumePercent = audio.SystemVolume * 100;
+        MicrophoneVolumePercent = audio.MicrophoneVolume * 100;
         _recorder.Completed += OnRecordingCompleted;
         _dispatcher = Dispatcher.CurrentDispatcher;
         _statsTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) => UpdateStats(), _dispatcher);
@@ -192,6 +200,7 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
         }
 
         RefreshMonitors();
+        RefreshAudioDevices();
         if (IsWindowMode)
         {
             RefreshWindows();
@@ -348,6 +357,134 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
     }
 
 
+
+    // ---- Audio -----------------------------------------------------------------------------------------------
+
+    public ObservableCollection<AudioDeviceInfo> OutputDevices { get; } = [];
+
+    public ObservableCollection<AudioDeviceInfo> InputDevices { get; } = [];
+
+    public ObservableCollection<AudioLevelViewModel> AudioLevels { get; } = [];
+
+    [ObservableProperty]
+    public partial bool RecordSystemAudio { get; set; }
+
+    [ObservableProperty]
+    public partial bool RecordMicrophone { get; set; }
+
+    [ObservableProperty]
+    public partial AudioDeviceInfo? SelectedOutputDevice { get; set; }
+
+    [ObservableProperty]
+    public partial AudioDeviceInfo? SelectedInputDevice { get; set; }
+
+    [ObservableProperty]
+    public partial double SystemVolumePercent { get; set; }
+
+    [ObservableProperty]
+    public partial double MicrophoneVolumePercent { get; set; }
+
+    [ObservableProperty]
+    public partial string AudioStatus { get; set; } = string.Empty;
+
+    [RelayCommand]
+    private void RefreshAudioDevices()
+    {
+        var audio = _settings.Current.Audio;
+        try
+        {
+            Fill(OutputDevices, _audioDevices.GetDevices(AudioDeviceKind.Output));
+            Fill(InputDevices, _audioDevices.GetDevices(AudioDeviceKind.Input));
+            AudioStatus = InputDevices.Count == 0 ? "No microphone found." : string.Empty;
+        }
+        catch (System.Runtime.InteropServices.COMException ex)
+        {
+            AudioStatus = $"Could not list audio devices: {ex.Message}";
+            LogAudioDevicesFailed(ex);
+        }
+
+        SelectedOutputDevice = OutputDevices.FirstOrDefault(d => d.Id == (SelectedOutputDevice?.Id ?? audio.SystemDeviceId))
+            ?? OutputDevices.FirstOrDefault();
+        SelectedInputDevice = InputDevices.FirstOrDefault(d => d.Id == (SelectedInputDevice?.Id ?? audio.MicrophoneDeviceId))
+            ?? InputDevices.FirstOrDefault();
+
+        static void Fill(ObservableCollection<AudioDeviceInfo> target, IReadOnlyList<AudioDeviceInfo> devices)
+        {
+            target.Clear();
+            foreach (var device in devices)
+            {
+                target.Add(device);
+            }
+        }
+    }
+
+    private AudioRequest BuildAudioRequest()
+    {
+        var sources = new List<AudioSourceRequest>();
+        if (RecordSystemAudio)
+        {
+            sources.Add(new AudioSourceRequest(AudioDeviceKind.Output, SelectedOutputDevice?.IsDefault == true ? null : SelectedOutputDevice?.Id, SystemVolumePercent / 100));
+        }
+
+        if (RecordMicrophone)
+        {
+            sources.Add(new AudioSourceRequest(AudioDeviceKind.Input, SelectedInputDevice?.IsDefault == true ? null : SelectedInputDevice?.Id, MicrophoneVolumePercent / 100));
+        }
+
+        return new AudioRequest(sources, _settings.Current.Audio.BitrateKbps);
+    }
+
+    private async Task SaveAudioChoicesAsync()
+    {
+        var current = _settings.Current;
+        var audio = current.Audio with
+        {
+            RecordSystemAudio = RecordSystemAudio,
+            RecordMicrophone = RecordMicrophone,
+            SystemDeviceId = SelectedOutputDevice is { IsDefault: false } o ? o.Id : null,
+            MicrophoneDeviceId = SelectedInputDevice is { IsDefault: false } i ? i.Id : null,
+            SystemVolume = SystemVolumePercent / 100,
+            MicrophoneVolume = MicrophoneVolumePercent / 100,
+        };
+        if (audio != current.Audio)
+        {
+            try
+            {
+                await _settings.SaveAsync(current with { Audio = audio }).ConfigureAwait(true);
+            }
+            catch (IOException ex)
+            {
+                // Recording still starts; only the remembered defaults are not updated.
+                LogAudioSaveFailed(ex);
+            }
+        }
+    }
+
+    private void UpdateAudioLevels(RecordingSession session)
+    {
+        var levels = session.GetAudioLevels();
+        if (AudioLevels.Count != levels.Count)
+        {
+            AudioLevels.Clear();
+            for (int i = 0; i < levels.Count; i++)
+            {
+                int index = i;
+                AudioLevels.Add(new AudioLevelViewModel(levels[i].Name, levels[i].Kind, muted => _recorder.Current?.SetAudioMuted(index, muted)));
+            }
+        }
+
+        for (int i = 0; i < levels.Count; i++)
+        {
+            AudioLevels[i].Update(levels[i]);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Listing audio devices failed")]
+    private partial void LogAudioDevicesFailed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Saving audio choices failed")]
+    private partial void LogAudioSaveFailed(Exception exception);
+
     // ---- Recording -------------------------------------------------------------------------------------------
 
     public IReadOnlyList<ResolutionPreset> Resolutions { get; } = ResolutionPreset.BuiltIn;
@@ -440,15 +577,17 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
         var request = new RecordingRequest(
             target,
             new CaptureOptions(SelectedBackend?.Backend ?? CaptureBackend.Automatic, CaptureCursor, ShowCaptureBorder),
-            SelectedResolution, SelectedFramesPerSecond, SelectedQuality, SelectedCodec);
+            SelectedResolution, SelectedFramesPerSecond, SelectedQuality, SelectedCodec, BuildAudioRequest());
         try
         {
+            await SaveAudioChoicesAsync().ConfigureAwait(true);
             Status = "Starting recording…";
             var session = await _recorder.StartAsync(request).ConfigureAwait(true);
             IsRecording = true;
             IsPaused = false;
             Status = $"Recording to {Path.GetFileName(session.FilePath)}";
             _recordingTimer.Start();
+            AudioLevels.Clear();
             UpdateRecordingProgress();
         }
         catch (Exception ex) when (ex is NotSupportedException or ArgumentException or InvalidOperationException or IOException
@@ -509,6 +648,7 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
         }
 
         var p = session.GetProgress();
+        UpdateAudioLevels(session);
         RecordingTime = p.Duration.ToString(@"hh\:mm\:ss", System.Globalization.CultureInfo.InvariantCulture);
         var settings = session.Settings;
         RecordingDetails = string.Create(System.Globalization.CultureInfo.CurrentCulture,
@@ -521,6 +661,7 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
         IsRecording = false;
         IsPaused = false;
         LastRecordingPath = result.Entry.FilePath;
+        AudioLevels.Clear();
         string size = (result.Entry.SizeBytes / (1024.0 * 1024.0)).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture);
         string summary = $"{result.Entry.Duration:hh\\:mm\\:ss}, {size} MB";
         switch (result.Reason)

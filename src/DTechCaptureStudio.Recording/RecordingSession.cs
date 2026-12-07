@@ -1,3 +1,5 @@
+using DTechCaptureStudio.Audio;
+using DTechCaptureStudio.Core.Audio;
 using DTechCaptureStudio.Core.Recording;
 using DTechCaptureStudio.Encoding;
 using DTechCaptureStudio.Media.Abstractions;
@@ -31,7 +33,10 @@ public sealed partial class RecordingSession : IAsyncDisposable
 
     private Thread? _thread;
     private RecordingTimeline? _timeline;
+    private readonly ILoggerFactory _loggerFactory;
+    private readonly AudioRequest _audio;
     private Mp4VideoWriter? _writer;
+    private AudioMixer? _mixer;
     private volatile bool _paused;
     private volatile bool _stopRequested;
     private RecordingStopReason _stopReason = RecordingStopReason.UserStopped;
@@ -40,13 +45,15 @@ public sealed partial class RecordingSession : IAsyncDisposable
 
     public RecordingSession(
         ICaptureSource source, GraphicsDevice graphics, IMediaClock clock, Func<Resolution, RecordingPlan> plan,
-        ILogger logger, Func<string, long?>? freeSpace = null)
+        ILoggerFactory loggerFactory, AudioRequest? audio = null, Func<string, long?>? freeSpace = null)
     {
         _source = source;
         _graphics = graphics;
         _clock = clock;
         _plan = plan;
-        _logger = logger;
+        _loggerFactory = loggerFactory;
+        _logger = loggerFactory.CreateLogger<RecordingSession>();
+        _audio = audio ?? AudioRequest.None;
         _freeSpace = freeSpace ?? DefaultFreeSpace;
         _source.Ended += OnCaptureEnded;
     }
@@ -101,6 +108,7 @@ public sealed partial class RecordingSession : IAsyncDisposable
         if (State == RecordingState.Recording)
         {
             _paused = true;
+            _mixer?.Pause();
             State = RecordingState.Paused;
             LogPaused();
         }
@@ -111,6 +119,7 @@ public sealed partial class RecordingSession : IAsyncDisposable
         if (State == RecordingState.Paused)
         {
             _paused = false;
+            _mixer?.Resume();
             State = RecordingState.Recording;
             LogResumed();
         }
@@ -127,6 +136,15 @@ public sealed partial class RecordingSession : IAsyncDisposable
     public Task<RecordingStopReason> Completion => _finished.Task;
 
     public Exception? Error => _error;
+
+    /// <summary>True when the file has an audio track.</summary>
+    public bool HasAudio => _audio.HasAudio;
+
+    /// <summary>Live audio levels; empty for video-only recordings.</summary>
+    public IReadOnlyList<AudioLevel> GetAudioLevels() => _mixer?.GetLevels() ?? [];
+
+    /// <summary>Mutes or unmutes one audio source while recording.</summary>
+    public void SetAudioMuted(int sourceIndex, bool muted) => _mixer?.SetMuted(sourceIndex, muted);
 
     public RecordingProgress GetProgress()
     {
@@ -199,9 +217,17 @@ public sealed partial class RecordingSession : IAsyncDisposable
             using var timer = new HighResolutionTimer();
             try
             {
-                _writer = new Mp4VideoWriter(_graphics, FilePath, Settings!, _logger);
+                if (_audio.HasAudio)
+                {
+                    _mixer = new AudioMixer(_audio, _clock, _loggerFactory, (pcm, frame) => _writer!.WriteAudio(pcm.Span, frame));
+                }
+
+                _writer = new Mp4VideoWriter(
+                    _graphics, FilePath, Settings!, _logger,
+                    _audio.HasAudio ? new Mp4VideoWriter.AudioTrackSettings(AudioMixer.SampleRate, AudioMixer.Channels, _audio.BitrateKbps) : null);
             }
-            catch (Exception ex) when (ex is SharpGenException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+            catch (Exception ex) when (ex is SharpGenException or IOException or UnauthorizedAccessException or NotSupportedException
+                                       or ArgumentException or InvalidOperationException or System.Runtime.InteropServices.COMException)
             {
                 LogFailed(ex);
                 RequestStop(RecordingStopReason.EncoderFailed, ex);
@@ -209,7 +235,9 @@ public sealed partial class RecordingSession : IAsyncDisposable
                 return;
             }
 
-            _timeline = new RecordingTimeline(Settings!.FramesPerSecond, _clock.Now);
+            long start = _clock.Now;
+            _timeline = new RecordingTimeline(Settings!.FramesPerSecond, start);
+            _mixer?.Start(start);
             State = RecordingState.Recording;
             started.SetResult();
             LogStarted(FilePath);
@@ -282,6 +310,7 @@ public sealed partial class RecordingSession : IAsyncDisposable
         _ = _source.StopAsync();
         try
         {
+            _mixer?.Stop();
             _writer?.Finish();
             State = _stopReason is RecordingStopReason.EncoderFailed or RecordingStopReason.CaptureFailed
                 ? RecordingState.Failed
@@ -296,6 +325,7 @@ public sealed partial class RecordingSession : IAsyncDisposable
         }
         finally
         {
+            _mixer?.Dispose();
             _writer?.Dispose();
             try
             {
