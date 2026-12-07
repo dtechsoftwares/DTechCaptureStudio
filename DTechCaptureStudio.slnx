@@ -42,6 +42,7 @@
     <Project Path="tests/DTechCaptureStudio.Tests.Integration/DTechCaptureStudio.Tests.Integration.csproj">
       <Platform Project="x64" />
     </Project>
+    <Project Path="tests/DTechCaptureStudio.Tests.Ui/DTechCaptureStudio.Tests.Ui.csproj" />
     <Project Path="tests/DTechCaptureStudio.Tests.Unit/DTechCaptureStudio.Tests.Unit.csproj">
       <Platform Project="x64" />
     </Project>
