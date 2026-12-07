@@ -24,10 +24,12 @@ public sealed partial class Mp4VideoWriter : IDisposable
     private readonly ID3D11Texture2D[] _ring;
     private readonly long _frameDuration;
     private int _ringIndex;
+    private readonly Lock _writeGate = new();
     private int _streamIndex;
+    private int _audioStreamIndex = -1;
     private bool _finalized;
 
-    public Mp4VideoWriter(GraphicsDevice graphics, string filePath, VideoEncoderSettings settings, ILogger logger)
+    public Mp4VideoWriter(GraphicsDevice graphics, string filePath, VideoEncoderSettings settings, ILogger logger, AudioTrackSettings? audio = null)
     {
         ArgumentNullException.ThrowIfNull(graphics);
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
@@ -63,6 +65,12 @@ public sealed partial class Mp4VideoWriter : IDisposable
                 _writer.SetInputMediaType(_streamIndex, input, encoding);
             }
 
+            if (audio is not null)
+            {
+                _audioStreamIndex = AddAudioStream(audio);
+                Audio = audio;
+            }
+
             _writer.BeginWriting();
             _converter = new GpuVideoConverter(graphics, settings.OutputSize, settings.FramesPerSecond);
             _ring = new ID3D11Texture2D[RingSize];
@@ -83,6 +91,9 @@ public sealed partial class Mp4VideoWriter : IDisposable
     public string FilePath { get; }
 
     public VideoEncoderSettings Settings { get; }
+
+    /// <summary>Audio track format, or null for a video-only file.</summary>
+    public AudioTrackSettings? Audio { get; }
 
     /// <summary>Frames handed to the encoder.</summary>
     public long FramesWritten { get; private set; }
@@ -108,8 +119,48 @@ public sealed partial class Mp4VideoWriter : IDisposable
         sample.AddBuffer(buffer);
         sample.SampleTime = frameIndex * TimeSpan.TicksPerSecond / Settings.FramesPerSecond;
         sample.SampleDuration = _frameDuration;
-        _writer.WriteSample(_streamIndex, sample);
+        lock (_writeGate)
+        {
+            _writer.WriteSample(_streamIndex, sample);
+        }
+
         FramesWritten++;
+    }
+
+    /// <summary>
+    /// Encodes interleaved 16-bit PCM starting at sample frame <paramref name="frameIndex"/> of the audio track.
+    /// Safe to call from the audio thread while video is written from another.
+    /// </summary>
+    public unsafe void WriteAudio(ReadOnlySpan<short> samples, long frameIndex)
+    {
+        if (Audio is not { } audio || samples.IsEmpty)
+        {
+            return;
+        }
+
+        int bytes = samples.Length * sizeof(short);
+        using var buffer = MediaFactory.MFCreateMemoryBuffer(bytes);
+        buffer.Lock(out nint data, out _, out _);
+        try
+        {
+            samples.CopyTo(new Span<short>((void*)data, samples.Length));
+        }
+        finally
+        {
+            buffer.Unlock();
+        }
+
+        buffer.CurrentLength = bytes;
+        using var sample = MediaFactory.MFCreateSample();
+        sample.AddBuffer(buffer);
+        int frames = samples.Length / audio.Channels;
+        sample.SampleTime = frameIndex * TimeSpan.TicksPerSecond / audio.SampleRate;
+        sample.SampleDuration = (long)frames * TimeSpan.TicksPerSecond / audio.SampleRate;
+        lock (_writeGate)
+        {
+            ObjectDisposedException.ThrowIf(_finalized, this);
+            _writer.WriteSample(_audioStreamIndex, sample);
+        }
     }
 
     /// <summary>Flushes the encoder and writes the MP4 index. The file is only playable after this succeeds.</summary>
@@ -120,8 +171,12 @@ public sealed partial class Mp4VideoWriter : IDisposable
             return;
         }
 
-        _finalized = true;
-        _writer.Finalize();
+        lock (_writeGate)
+        {
+            _finalized = true;
+            _writer.Finalize();
+        }
+
         LogFinished(FilePath, FramesWritten);
     }
 
@@ -137,6 +192,29 @@ public sealed partial class Mp4VideoWriter : IDisposable
         type.Set(MediaTypeAttributeKeys.PixelAspectRatio, MediaGuids.Pack(1, 1));
         type.Set(MediaTypeAttributeKeys.InterlaceMode, (uint)VideoInterlaceMode.Progressive);
         return type;
+    }
+
+    private int AddAudioStream(AudioTrackSettings audio)
+    {
+        using var output = MediaFactory.MFCreateMediaType();
+        output.Set(MediaTypeAttributeKeys.MajorType, MediaTypeGuids.Audio);
+        output.Set(MediaTypeAttributeKeys.Subtype, AudioFormatGuids.Aac);
+        output.Set(MediaTypeAttributeKeys.AudioBitsPerSample, 16u);
+        output.Set(MediaTypeAttributeKeys.AudioSamplesPerSecond, (uint)audio.SampleRate);
+        output.Set(MediaTypeAttributeKeys.AudioNumChannels, (uint)audio.Channels);
+        output.Set(MediaTypeAttributeKeys.AudioAvgBytesPerSecond, (uint)(audio.BitrateKbps * 1000 / 8));
+        int index = _writer.AddStream(output);
+
+        using var input = MediaFactory.MFCreateMediaType();
+        input.Set(MediaTypeAttributeKeys.MajorType, MediaTypeGuids.Audio);
+        input.Set(MediaTypeAttributeKeys.Subtype, AudioFormatGuids.Pcm);
+        input.Set(MediaTypeAttributeKeys.AudioBitsPerSample, 16u);
+        input.Set(MediaTypeAttributeKeys.AudioSamplesPerSecond, (uint)audio.SampleRate);
+        input.Set(MediaTypeAttributeKeys.AudioNumChannels, (uint)audio.Channels);
+        input.Set(MediaTypeAttributeKeys.AudioBlockAlignment, (uint)(audio.Channels * 2));
+        input.Set(MediaTypeAttributeKeys.AudioAvgBytesPerSecond, (uint)(audio.SampleRate * audio.Channels * 2));
+        _writer.SetInputMediaType(index, input, null);
+        return index;
     }
 
     private static IMFAttributes CreateEncodingParameters(VideoEncoderSettings settings)
@@ -181,6 +259,9 @@ public sealed partial class Mp4VideoWriter : IDisposable
         _deviceManager?.Dispose();
         _mfLease.Dispose();
     }
+
+    /// <summary>AAC track format: 16-bit PCM in, AAC-LC out.</summary>
+    public sealed record AudioTrackSettings(int SampleRate, int Channels, int BitrateKbps);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Encoding {Path}: {Codec} {Size} at {Fps} fps, {RateControl}, {BitrateKbps} kbps")]
     private partial void LogOpened(string path, VideoCodec codec, Resolution size, int fps, RateControlMode rateControl, int bitrateKbps);

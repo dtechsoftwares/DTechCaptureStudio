@@ -33,13 +33,15 @@ public enum RecordingStopReason
 /// <param name="FramesPerSecond">Constant output frame rate.</param>
 /// <param name="Quality">Quality preset.</param>
 /// <param name="Codec">H.264 or HEVC.</param>
+/// <param name="Audio">System sound and microphone; null records video only.</param>
 public sealed record RecordingRequest(
     CaptureTarget Target,
     CaptureOptions Capture,
     ResolutionPreset Resolution,
     int FramesPerSecond,
     RecordingQualityPreset Quality,
-    VideoCodec Codec);
+    VideoCodec Codec,
+    DTechCaptureStudio.Core.Audio.AudioRequest? Audio = null);
 
 /// <summary>Live numbers for the recording UI.</summary>
 public sealed record RecordingProgress(

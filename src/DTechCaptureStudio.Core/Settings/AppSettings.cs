@@ -32,6 +32,9 @@ public sealed record AppSettings
 
     public RecordingSettings Recording { get; init; } = new();
 
+    /// <summary>System sound and microphone defaults.</summary>
+    public AudioSettings Audio { get; init; } = new();
+
     public UpdateSettings Updates { get; init; } = new();
 
     /// <summary>
@@ -47,6 +50,7 @@ public sealed record AppSettings
         var storage = Storage ?? defaults.Storage;
         var recording = Recording ?? defaults.Recording;
         var updates = Updates ?? defaults.Updates;
+        var audio = Audio ?? defaults.Audio;
 
         return this with
         {
@@ -68,6 +72,14 @@ public sealed record AppSettings
                 FileNamePattern = RecordingFileNamer.IsValidPattern(recording.FileNamePattern)
                     ? recording.FileNamePattern
                     : RecordingFileNamer.DefaultPattern,
+            },
+            Audio = audio with
+            {
+                SystemDeviceId = string.IsNullOrWhiteSpace(audio.SystemDeviceId) ? null : audio.SystemDeviceId,
+                MicrophoneDeviceId = string.IsNullOrWhiteSpace(audio.MicrophoneDeviceId) ? null : audio.MicrophoneDeviceId,
+                SystemVolume = AudioSettings.ClampVolume(audio.SystemVolume),
+                MicrophoneVolume = AudioSettings.ClampVolume(audio.MicrophoneVolume),
+                BitrateKbps = AudioSettings.SupportedBitratesKbps.Contains(audio.BitrateKbps) ? audio.BitrateKbps : defaults.Audio.BitrateKbps,
             },
             Updates = updates with
             {
@@ -93,6 +105,40 @@ public sealed record GeneralSettings
 }
 
 /// <summary>Where files are written. Null means "use the default folder".</summary>
+/// <summary>Audio capture defaults.</summary>
+public sealed record AudioSettings
+{
+    /// <summary>AAC bitrates the Windows encoder accepts for 48 kHz stereo.</summary>
+    public static IReadOnlyList<int> SupportedBitratesKbps { get; } = [96, 128, 160, 192];
+
+    /// <summary>Highest volume factor (200%).</summary>
+    public const double MaxVolume = 2.0;
+
+    /// <summary>Record what the PC plays (loopback).</summary>
+    public bool RecordSystemAudio { get; init; } = true;
+
+    /// <summary>Output device to capture; null follows the Windows default.</summary>
+    public string? SystemDeviceId { get; init; }
+
+    /// <summary>System sound gain, 0 to <see cref="MaxVolume"/>.</summary>
+    public double SystemVolume { get; init; } = 1.0;
+
+    /// <summary>Record a microphone.</summary>
+    public bool RecordMicrophone { get; init; }
+
+    /// <summary>Input device to capture; null follows the Windows default.</summary>
+    public string? MicrophoneDeviceId { get; init; }
+
+    /// <summary>Microphone gain, 0 to <see cref="MaxVolume"/>.</summary>
+    public double MicrophoneVolume { get; init; } = 1.0;
+
+    /// <summary>AAC bitrate.</summary>
+    public int BitrateKbps { get; init; } = 192;
+
+    /// <summary>Clamps a gain to 0..<see cref="MaxVolume"/>, treating NaN as 1.</summary>
+    public static double ClampVolume(double volume) => double.IsNaN(volume) ? 1.0 : Math.Clamp(volume, 0, MaxVolume);
+}
+
 public sealed record StorageSettings
 {
     public string? RecordingsFolder { get; init; }
