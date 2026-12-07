@@ -86,6 +86,9 @@ public class PageLoadTests
                             if (!string.IsNullOrWhiteSpace(snapshots))
                             {
                                 Save(page, Path.Combine(snapshots, $"{type.Name}.{theme}.png"));
+                                File.AppendAllText(
+                                    Path.Combine(snapshots, $"resources.{theme}.txt"),
+                                    $"{type.Name}: [0]={app.Resources.MergedDictionaries[0].Source} card={app.Resources["CardBackgroundBrush"]} pageCard={page.TryFindResource("CardBackgroundBrush")} wpfui={app.Resources.MergedDictionaries[1].Source}{Environment.NewLine}");
                             }
 
                             host.Close();
