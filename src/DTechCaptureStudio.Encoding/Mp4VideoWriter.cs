@@ -1,3 +1,4 @@
+using DTechCaptureStudio.Platform.Windows.Media;
 using DTechCaptureStudio.Core.Recording;
 using DTechCaptureStudio.Platform.Windows.Graphics;
 using Microsoft.Extensions.Logging;

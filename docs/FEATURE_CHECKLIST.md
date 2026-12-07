@@ -92,6 +92,26 @@ Known gaps, carried to later phases:
 - Audio/video sync is designed to stay within one video frame but has not been measured on hardware yet.
 - Noise suppression, echo cancellation and per-application audio capture are not included.
 
+## Phase 5: Advanced recording features
+
+| Feature | Status | Tested on |
+| --- | --- | --- |
+| Global shortcuts: start/stop, pause/resume, screenshot, drawing (defaults Ctrl+Shift+R/P/S/D) | Done | Unit tests (parsing, repair); needs first run on Windows |
+| Shortcut editor in Settings: press a combination, Backspace to turn off, duplicate and conflict warnings | Done | Needs first run on Windows |
+| Floating recording toolbar (time, pause/resume, stop, draw), hidden from recordings and screenshots | Done | Needs first run on Windows |
+| Cursor highlight and click rings (left blue, right red) while recording | Done | Needs first run on Windows |
+| Draw on screen (5 colours, highlighter, eraser, clear) over the monitor under the pointer | Done | Needs first run on Windows |
+| Webcam: camera list, movable bubble (circle or rounded rectangle, 120 to 720 px), choice remembered | Done | Hardware test (first frame); needs first run |
+| Camera-only recording (records the bubble window, with the microphone if enabled) | Done | Needs first run on Windows |
+| Screenshots of a monitor, all monitors, a window or a region; PNG, JPEG (quality), BMP | Done | Needs first run on Windows |
+| Screenshot delay, clipboard copy, optional pointer, app hides itself during the shot | Done | Needs first run on Windows |
+| Multi-monitor: shortcuts act on the monitor under the pointer; all-monitor screenshots | Done | Needs a multi-monitor run |
+
+Known gaps, carried to later phases:
+- The bubble, cursor effects and drawings appear in screen and region recordings because they are real windows on screen. Window recordings show only the chosen window, so they do not include them.
+- Camera-only recording captures the bubble at its on-screen size; enlarge the bubble for a sharper video. A direct camera-to-file path may follow.
+- WebP screenshots are not included: Windows has a WebP decoder but no built-in encoder.
+
 ## Later phases
 
 Pages for recording, webcam, screenshots, library and editor state which phase delivers them.
@@ -100,7 +120,7 @@ They show no controls until the engine behind them exists.
 - [x] Phase 2: Capture engine (see above)
 - [x] Phase 3: Recording and encoding (see above)
 - [x] Phase 4: Audio (see above)
-- [ ] Phase 5: Advanced recording features
+- [x] Phase 5: Advanced recording features (see above)
 - [ ] Phase 6: Recording library
 - [ ] Phase 7: Video editor
 - [ ] Phase 8: GitHub updater

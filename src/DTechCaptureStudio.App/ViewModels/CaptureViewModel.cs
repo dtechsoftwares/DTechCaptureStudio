@@ -648,6 +648,8 @@ public sealed partial class CaptureViewModel : PageViewModel, IDisposable
         }
 
         var p = session.GetProgress();
+        // A global shortcut or the floating toolbar can pause or resume without going through this page.
+        IsPaused = session.State == RecordingState.Paused;
         UpdateAudioLevels(session);
         RecordingTime = p.Duration.ToString(@"hh\:mm\:ss", System.Globalization.CultureInfo.InvariantCulture);
         var settings = session.Settings;

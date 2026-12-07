@@ -1,3 +1,4 @@
+using DTechCaptureStudio.Platform.Windows.Media;
 using DTechCaptureStudio.Core.Recording;
 using Vortice.MediaFoundation;
 

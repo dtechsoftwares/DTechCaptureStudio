@@ -19,22 +19,8 @@ public sealed class PageFactory
         PageKey.RecordScreen => CreateCapturePage(CaptureMode.Screen),
         PageKey.RecordWindow => CreateCapturePage(CaptureMode.Window),
         PageKey.RecordRegion => CreateCapturePage(CaptureMode.Region),
-        PageKey.Webcam => new PlannedFeatureViewModel(
-            "Webcam", "", 5,
-            "Add your camera to recordings, or record the camera on its own.",
-            [
-                "Camera selection and live preview",
-                "Picture-in-picture overlay with circular or rectangular frames",
-                "Resizable and movable overlay",
-            ]),
-        PageKey.Screenshots => new PlannedFeatureViewModel(
-            "Screenshots", "", 5,
-            "Capture full-resolution screenshots of a monitor, window or region.",
-            [
-                "Full screen, monitor, window and region screenshots",
-                "Delayed capture and custom shortcuts",
-                "PNG, JPEG, BMP and WebP output",
-            ]),
+        PageKey.Webcam => _services.GetRequiredService<WebcamViewModel>(),
+        PageKey.Screenshots => _services.GetRequiredService<ScreenshotsViewModel>(),
         PageKey.Library => new PlannedFeatureViewModel(
             "Recordings Library", "", 6,
             "Browse, search and manage everything you have recorded.",

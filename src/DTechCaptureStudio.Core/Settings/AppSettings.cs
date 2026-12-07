@@ -35,6 +35,15 @@ public sealed record AppSettings
     /// <summary>System sound and microphone defaults.</summary>
     public AudioSettings Audio { get; init; } = new();
 
+    /// <summary>Global keyboard shortcuts.</summary>
+    public ShortcutSettings Shortcuts { get; init; } = new();
+
+    /// <summary>Screenshot defaults.</summary>
+    public ScreenshotSettings Screenshots { get; init; } = new();
+
+    /// <summary>Cursor highlight, click rings and webcam overlay defaults.</summary>
+    public OverlaySettings Overlays { get; init; } = new();
+
     public UpdateSettings Updates { get; init; } = new();
 
     /// <summary>
@@ -51,6 +60,9 @@ public sealed record AppSettings
         var recording = Recording ?? defaults.Recording;
         var updates = Updates ?? defaults.Updates;
         var audio = Audio ?? defaults.Audio;
+        var shortcuts = Shortcuts ?? defaults.Shortcuts;
+        var screenshots = Screenshots ?? defaults.Screenshots;
+        var overlays = Overlays ?? defaults.Overlays;
 
         return this with
         {
@@ -81,6 +93,24 @@ public sealed record AppSettings
                 MicrophoneVolume = AudioSettings.ClampVolume(audio.MicrophoneVolume),
                 BitrateKbps = AudioSettings.SupportedBitratesKbps.Contains(audio.BitrateKbps) ? audio.BitrateKbps : defaults.Audio.BitrateKbps,
             },
+            Shortcuts = new ShortcutSettings
+            {
+                StartStopRecording = ShortcutSettings.Repair(shortcuts.StartStopRecording, defaults.Shortcuts.StartStopRecording),
+                PauseResumeRecording = ShortcutSettings.Repair(shortcuts.PauseResumeRecording, defaults.Shortcuts.PauseResumeRecording),
+                TakeScreenshot = ShortcutSettings.Repair(shortcuts.TakeScreenshot, defaults.Shortcuts.TakeScreenshot),
+                ToggleDrawing = ShortcutSettings.Repair(shortcuts.ToggleDrawing, defaults.Shortcuts.ToggleDrawing),
+            },
+            Screenshots = screenshots with
+            {
+                Format = Enum.IsDefined(screenshots.Format) ? screenshots.Format : defaults.Screenshots.Format,
+                DelaySeconds = Math.Clamp(screenshots.DelaySeconds, 0, ScreenshotSettings.MaxDelaySeconds),
+                JpegQuality = Math.Clamp(screenshots.JpegQuality, 10, 100),
+            },
+            Overlays = overlays with
+            {
+                WebcamShape = Enum.IsDefined(overlays.WebcamShape) ? overlays.WebcamShape : defaults.Overlays.WebcamShape,
+                WebcamSize = Math.Clamp(overlays.WebcamSize, OverlaySettings.MinWebcamSize, OverlaySettings.MaxWebcamSize),
+            },
             Updates = updates with
             {
                 Channel = Enum.IsDefined(updates.Channel) ? updates.Channel : UpdateChannel.Stable,
@@ -105,6 +135,92 @@ public sealed record GeneralSettings
 }
 
 /// <summary>Where files are written. Null means "use the default folder".</summary>
+/// <summary>Global shortcut text for each action; empty disables the shortcut.</summary>
+public sealed record ShortcutSettings
+{
+    public string StartStopRecording { get; init; } = "Ctrl+Shift+R";
+
+    public string PauseResumeRecording { get; init; } = "Ctrl+Shift+P";
+
+    public string TakeScreenshot { get; init; } = "Ctrl+Shift+S";
+
+    public string ToggleDrawing { get; init; } = "Ctrl+Shift+D";
+
+    /// <summary>Shortcut text for <paramref name="action"/>.</summary>
+    public string For(Shortcuts.HotkeyAction action) => action switch
+    {
+        Shortcuts.HotkeyAction.StartStopRecording => StartStopRecording,
+        Shortcuts.HotkeyAction.PauseResumeRecording => PauseResumeRecording,
+        Shortcuts.HotkeyAction.TakeScreenshot => TakeScreenshot,
+        _ => ToggleDrawing,
+    };
+
+    /// <summary>Keeps empty (disabled) or valid shortcuts in canonical form; anything else returns the default.</summary>
+    public static string Repair(string? value, string fallback)
+    {
+        if (value is null)
+        {
+            return fallback;
+        }
+
+        if (value.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        return Shortcuts.HotkeyGesture.TryParse(value, out var gesture) ? gesture.Value.ToString() : fallback;
+    }
+}
+
+/// <summary>Image format for screenshots.</summary>
+public enum ScreenshotFormat
+{
+    Png,
+    Jpeg,
+    Bmp,
+}
+
+/// <summary>Screenshot defaults.</summary>
+public sealed record ScreenshotSettings
+{
+    public const int MaxDelaySeconds = 10;
+
+    public ScreenshotFormat Format { get; init; } = ScreenshotFormat.Png;
+
+    public int JpegQuality { get; init; } = 92;
+
+    public int DelaySeconds { get; init; }
+
+    public bool CopyToClipboard { get; init; } = true;
+
+    public bool IncludeCursor { get; init; }
+}
+
+/// <summary>Shape of the webcam overlay.</summary>
+public enum WebcamShape
+{
+    Circle,
+    RoundedRectangle,
+}
+
+/// <summary>On-screen overlays that appear in screen recordings.</summary>
+public sealed record OverlaySettings
+{
+    public const int MinWebcamSize = 120;
+    public const int MaxWebcamSize = 720;
+
+    public bool HighlightCursor { get; init; }
+
+    public bool ShowClicks { get; init; } = true;
+
+    public string? WebcamDeviceId { get; init; }
+
+    public WebcamShape WebcamShape { get; init; } = WebcamShape.Circle;
+
+    /// <summary>Width of the webcam overlay in device-independent pixels.</summary>
+    public int WebcamSize { get; init; } = 240;
+}
+
 /// <summary>Audio capture defaults.</summary>
 public sealed record AudioSettings
 {

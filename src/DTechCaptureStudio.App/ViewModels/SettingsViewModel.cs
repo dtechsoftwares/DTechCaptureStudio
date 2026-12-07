@@ -4,6 +4,7 @@ using DTechCaptureStudio.App.Services;
 using DTechCaptureStudio.Core.Abstractions;
 using DTechCaptureStudio.Core.Recording;
 using DTechCaptureStudio.Core.Settings;
+using DTechCaptureStudio.Core.Shortcuts;
 using Microsoft.Extensions.Logging;
 
 namespace DTechCaptureStudio.App.ViewModels;
@@ -20,6 +21,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     private readonly IAppPaths _paths;
     private readonly ISystemClock _clock;
     private readonly ILogger<SettingsViewModel> _logger;
+    private readonly HotkeyService _hotkeys;
 
     public SettingsViewModel(
         ISettingsService settings,
@@ -28,8 +30,10 @@ public sealed partial class SettingsViewModel : PageViewModel
         IAppPaths paths,
         ISystemClock clock,
         AppInfo appInfo,
+        HotkeyService hotkeys,
         ILogger<SettingsViewModel> logger)
     {
+        _hotkeys = hotkeys;
         _settings = settings;
         _theme = theme;
         _dialogs = dialogs;
@@ -91,6 +95,52 @@ public sealed partial class SettingsViewModel : PageViewModel
     public partial UpdateChannel Channel { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShortcutError))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string StartStopShortcut { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShortcutError))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string PauseResumeShortcut { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShortcutError))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string ScreenshotShortcut { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShortcutError))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string DrawingShortcut { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HighlightCursor { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowClicks { get; set; }
+
+    /// <summary>Shortcuts that another program owns, from the last registration.</summary>
+    [ObservableProperty]
+    public partial string? ShortcutConflicts { get; private set; }
+
+    /// <summary>Problem with the shortcuts as typed, or null.</summary>
+    public string? ShortcutError
+    {
+        get
+        {
+            string[] all = [StartStopShortcut, PauseResumeShortcut, ScreenshotShortcut, DrawingShortcut];
+            if (all.Any(s => s.Length > 0 && !HotkeyGesture.TryParse(s, out _)))
+            {
+                return "Each shortcut needs at least one of Ctrl, Alt, Shift or Win plus a key (function keys and Print Screen work alone).";
+            }
+
+            var used = all.Select(s => HotkeyGesture.TryParse(s, out var g) ? g : null).OfType<HotkeyGesture>().ToList();
+            return used.Count != used.Distinct().Count() ? "Two actions use the same shortcut." : null;
+        }
+    }
+
+    [ObservableProperty]
     public partial string? StatusMessage { get; private set; }
 
     [ObservableProperty]
@@ -123,6 +173,13 @@ public sealed partial class SettingsViewModel : PageViewModel
         FileNamePattern = s.Recording.FileNamePattern;
         CheckForUpdatesAutomatically = s.Updates.CheckAutomatically;
         Channel = s.Updates.Channel;
+        StartStopShortcut = s.Shortcuts.StartStopRecording;
+        PauseResumeShortcut = s.Shortcuts.PauseResumeRecording;
+        ScreenshotShortcut = s.Shortcuts.TakeScreenshot;
+        DrawingShortcut = s.Shortcuts.ToggleDrawing;
+        HighlightCursor = s.Overlays.HighlightCursor;
+        ShowClicks = s.Overlays.ShowClicks;
+        ShowConflicts();
         StatusMessage = null;
     }
 
@@ -152,7 +209,21 @@ public sealed partial class SettingsViewModel : PageViewModel
     [RelayCommand]
     private void ResetScreenshotsFolder() => ScreenshotsFolder = null;
 
-    private bool CanSave() => RecordingFileNamer.IsValidPattern(FileNamePattern);
+    private bool CanSave() => RecordingFileNamer.IsValidPattern(FileNamePattern) && ShortcutError is null;
+
+    [RelayCommand]
+    private void ResetShortcuts()
+    {
+        var defaults = new ShortcutSettings();
+        StartStopShortcut = defaults.StartStopRecording;
+        PauseResumeShortcut = defaults.PauseResumeRecording;
+        ScreenshotShortcut = defaults.TakeScreenshot;
+        DrawingShortcut = defaults.ToggleDrawing;
+    }
+
+    private void ShowConflicts() => ShortcutConflicts = _hotkeys.Conflicts.Count == 0
+        ? null
+        : $"Another program already uses: {string.Join(", ", _hotkeys.Conflicts)}. Pick a different shortcut.";
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
@@ -182,12 +253,21 @@ public sealed partial class SettingsViewModel : PageViewModel
                 CheckAutomatically = CheckForUpdatesAutomatically,
                 Channel = Channel,
             },
+            Shortcuts = new ShortcutSettings
+            {
+                StartStopRecording = StartStopShortcut,
+                PauseResumeRecording = PauseResumeShortcut,
+                TakeScreenshot = ScreenshotShortcut,
+                ToggleDrawing = DrawingShortcut,
+            },
+            Overlays = current.Overlays with { HighlightCursor = HighlightCursor, ShowClicks = ShowClicks },
         };
 
         try
         {
             await _settings.SaveAsync(updated);
             _theme.Apply(Theme);
+            ShowConflicts();
             IsStatusError = false;
             StatusMessage = "Settings saved.";
         }
